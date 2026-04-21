@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>羽毛球动作智能分析</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0f172a;
+    --surface:  #1e293b;
+    --surface2: #273549;
+    --border:   #334155;
+    --primary:  #6366f1;
+    --primary2: #818cf8;
+    --accent:   #f59e0b;
+    --green:    #10b981;
+    --red:      #f43f5e;
+    --text:     #e2e8f0;
+    --muted:    #94a3b8;
+    --radius:   14px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* ── Header ── */
+  header {
+    width: 100%;
+    padding: 20px 40px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(30,41,59,0.8);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  header .logo { font-size: 28px; }
+  header h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.5px; }
+  header .sub { font-size: 12px; color: var(--muted); margin-left: auto; }
+
+  /* ── Main ── */
+  main {
+    width: 100%;
+    max-width: 960px;
+    padding: 40px 20px 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+
+  /* ── Upload Card ── */
+  .upload-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .drop-zone {
+    width: 100%;
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 48px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+  }
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--primary);
+    background: rgba(99,102,241,0.06);
+  }
+  .drop-icon { font-size: 48px; }
+  .drop-label { font-size: 16px; color: var(--muted); }
+  .drop-label span { color: var(--primary2); font-weight: 600; }
+  .drop-hint { font-size: 12px; color: var(--border); }
+  .file-chosen { font-size: 14px; color: var(--green); font-weight: 600; }
+
+  input[type=file] { display: none; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 32px;
+    border-radius: 8px;
+    border: none;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity .2s, transform .1s;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--primary2); }
+  .btn-save { background: var(--accent); color: #000; font-weight: 700; }
+  .btn-save:hover { opacity: .88; }
+  .btn-reset { background: var(--surface2); color: var(--muted); }
+  .btn-reset:hover { color: var(--text); }
+
+  /* ── Progress ── */
+  .progress-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px 28px;
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .progress-card.show { display: flex; }
+  .progress-header { display: flex; justify-content: space-between; align-items: center; }
+  .progress-label { font-size: 14px; font-weight: 600; }
+  .progress-pct { font-size: 14px; color: var(--primary2); font-weight: 700; }
+  .progress-bar-track {
+    width: 100%;
+    height: 8px;
+    background: var(--surface2);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--primary2));
+    border-radius: 99px;
+    transition: width .5s ease;
+    width: 0%;
+  }
+  .progress-msg { font-size: 13px; color: var(--muted); }
+
+  /* ── Error ── */
+  .error-card {
+    background: rgba(244,63,94,.1);
+    border: 1px solid rgba(244,63,94,.3);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    display: none;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .error-card.show { display: flex; }
+  .error-icon { font-size: 20px; flex-shrink: 0; }
+  .error-text { font-size: 14px; color: #fda4af; line-height: 1.6; }
+
+  /* ── Result ── */
+  .result-section { display: none; flex-direction: column; gap: 24px; }
+  .result-section.show { display: flex; }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 24px;
+  }
+  @media (max-width: 720px) {
+    .result-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ── Radar Card ── */
+  .radar-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+  .score-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .score-num {
+    font-size: 52px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+    letter-spacing: -2px;
+  }
+  .score-label { font-size: 12px; color: var(--muted); letter-spacing: 1px; }
+  .chart-wrap { width: 100%; position: relative; }
+
+  /* 可保存的图片区域 */
+  #chart-card-export {
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  #chart-card-export .export-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: var(--primary2);
+    text-transform: uppercase;
+  }
+  #chart-card-export .export-score {
+    font-size: 40px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  /* ── Analysis Card ── */
+  .analysis-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    overflow: hidden;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: var(--primary2);
+    text-transform: uppercase;
+  }
+
+  .summary-text {
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--muted);
+    white-space: pre-wrap;
+  }
+
+  .tag-section { display: flex; flex-direction: column; gap: 10px; }
+  .tag-header { font-size: 13px; font-weight: 600; color: var(--text); }
+
+  .tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tag {
+    font-size: 12px;
+    padding: 5px 12px;
+    border-radius: 99px;
+    font-weight: 500;
+  }
+  .tag-good { background: rgba(16,185,129,.15); color: #34d399; border: 1px solid rgba(16,185,129,.25); }
+  .tag-bad  { background: rgba(244,63,94,.12);  color: #fb7185; border: 1px solid rgba(244,63,94,.2); }
+
+  .suggestion-list { display: flex; flex-direction: column; gap: 10px; }
+  .suggestion-item {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 12px;
+    background: var(--surface2);
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .suggestion-num {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1px;
+  }
+
+  /* ── Dimension bars ── */
+  .dim-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+  .dim-item { display: flex; flex-direction: column; gap: 4px; }
+  .dim-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .dim-label span:last-child { color: var(--primary2); font-weight: 700; }
+  .dim-bar { height: 5px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+  .dim-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--primary2)); border-radius: 99px; }
+
+  .actions { display: flex; gap: 12px; justify-content: center; margin-top: 8px; }
+
+  /* ── Stats Row ── */
+  .stats-row {
+    display: flex;
+    gap: 16px;
+    font-size: 12px;
+    color: var(--muted);
+    flex-wrap: wrap;
+  }
+  .stat-pill {
+    background: var(--surface2);
+    border-radius: 6px;
+    padding: 4px 10px;
+  }
+  .stat-pill strong { color: var(--text); }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="logo">🏸</span>
+  <h1>羽毛球动作智能分析</h1>
+  <span class="sub">YOLOv8 + LLM · 六维态势评估</span>
+</header>
+
+<main>
+
+  <!-- Upload -->
+  <section class="upload-card" id="upload-section">
+    <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+      <span class="drop-icon">🎬</span>
+      <p class="drop-label"><span>点击选择</span> 或拖拽视频到此处</p>
+      <p class="drop-hint">支持 MP4 · MOV · AVI · MKV，最大 500 MB</p>
+      <p class="file-chosen" id="file-chosen" style="display:none"></p>
+    </div>
+    <input type="file" id="file-input" accept="video/*">
+    <button class="btn btn-primary" id="analyze-btn" disabled onclick="startAnalyze()">
+      ▶ 开始分析
+    </button>
+  </section>
+
+  <!-- Progress -->
+  <section class="progress-card" id="progress-card">
+    <div class="progress-header">
+      <span class="progress-label" id="progress-label">处理中...</span>
+      <span class="progress-pct" id="progress-pct">0%</span>
+    </div>
+    <div class="progress-bar-track">
+      <div class="progress-bar-fill" id="progress-bar"></div>
+    </div>
+    <p class="progress-msg" id="progress-msg">正在初始化...</p>
+  </section>
+
+  <!-- Error -->
+  <div class="error-card" id="error-card">
+    <span class="error-icon">⚠️</span>
+    <div class="error-text" id="error-text"></div>
+  </div>
+
+  <!-- Result -->
+  <section class="result-section" id="result-section">
+
+    <div class="result-grid">
+
+      <!-- 左：雷达图卡片 -->
+      <div class="radar-card">
+        <div id="chart-card-export">
+          <span class="export-title">BADMINTON · AI ANALYSIS</span>
+          <span class="export-score" id="export-score">—</span>
+          <div class="chart-wrap">
+            <canvas id="radar-chart" width="300" height="300"></canvas>
+          </div>
+        </div>
+        <div class="dim-grid" id="dim-bars"></div>
+        <div class="actions">
+          <button class="btn btn-save" onclick="saveChart()">📸 保存战绩图</button>
+          <button class="btn btn-reset" onclick="resetPage()">↩ 重新分析</button>
+        </div>
+      </div>
+
+      <!-- 右：文字分析 -->
+      <div class="analysis-card">
+        <span class="card-title">教练点评</span>
+        <p class="summary-text" id="summary-text"></p>
+
+        <div class="tag-section">
+          <span class="tag-header">✅ 动作亮点</span>
+          <div class="tag-list" id="strengths-list"></div>
+        </div>
+        <div class="tag-section">
+          <span class="tag-header">❗ 存在问题</span>
+          <div class="tag-list" id="issues-list"></div>
+        </div>
+        <div class="tag-section">
+          <span class="tag-header">💡 训练建议</span>
+          <div class="suggestion-list" id="suggestions-list"></div>
+        </div>
+
+        <div class="stats-row" id="stats-row"></div>
+      </div>
+
+    </div>
+
+  </section>
+
+</main>
+
+<script>
+// ────────────────────────────────────────────────
+// 状态
+// ────────────────────────────────────────────────
+let selectedFile = null;
+let pollTimer = null;
+let radarChart = null;
+
+const DIM_META = {
+  arm_power:       { zh: '手臂爆发力', en: 'Arm Power' },
+  footwork:        { zh: '步法灵活度', en: 'Footwork' },
+  core_stability:  { zh: '躯干稳定性', en: 'Core Stability' },
+  strike_precision:{ zh: '击球精准度', en: 'Precision' },
+  coordination:    { zh: '身体协调性', en: 'Coordination' },
+  consistency:     { zh: '动作一致性', en: 'Consistency' },
+};
+
+// ────────────────────────────────────────────────
+// 文件选择
+// ────────────────────────────────────────────────
+const fileInput = document.getElementById('file-input');
+const dropZone  = document.getElementById('drop-zone');
+
+fileInput.addEventListener('change', e => setFile(e.target.files[0]));
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', ()  => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f) setFile(f);
+});
+
+function setFile(f) {
+  if (!f) return;
+  selectedFile = f;
+  const el = document.getElementById('file-chosen');
+  el.textContent = `✅ ${f.name} (${(f.size/1024/1024).toFixed(1)} MB)`;
+  el.style.display = 'block';
+  document.getElementById('analyze-btn').disabled = false;
+}
+
+// ────────────────────────────────────────────────
+// 开始分析
+// ────────────────────────────────────────────────
+async function startAnalyze() {
+  if (!selectedFile) return;
+
+  hideAll();
+  show('progress-card');
+  document.getElementById('analyze-btn').disabled = true;
+
+  const form = new FormData();
+  form.append('file', selectedFile);
+
+  let taskId;
+  try {
+    const res = await fetch('/api/analyze', { method: 'POST', body: form });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: res.statusText }));
+      throw new Error(err.detail || '上传失败');
+    }
+    const data = await res.json();
+    taskId = data.task_id;
+  } catch (err) {
+    showError('上传失败：' + err.message);
+    return;
+  }
+
+  pollTimer = setInterval(() => pollStatus(taskId), 1000);
+}
+
+async function pollStatus(taskId) {
+  try {
+    const res  = await fetch(`/api/status/${taskId}`);
+    const data = await res.json();
+
+    updateProgress(data.progress || 0, data.message || '处理中...');
+
+    if (data.status === 'done') {
+      clearInterval(pollTimer);
+      updateProgress(100, '分析完成！');
+      setTimeout(() => renderResult(data.result), 400);
+    } else if (data.status === 'error') {
+      clearInterval(pollTimer);
+      showError(data.message || '处理出错，请重试');
+    }
+  } catch (e) {
+    // 网络抖动，忽略，下次继续轮询
+  }
+}
+
+function updateProgress(pct, msg) {
+  document.getElementById('progress-bar').style.width  = pct + '%';
+  document.getElementById('progress-pct').textContent  = pct + '%';
+  document.getElementById('progress-msg').textContent  = msg;
+  document.getElementById('progress-label').textContent = pct < 70 ? '提取骨骼数据...' : 'AI 教练分析中...';
+}
+
+// ────────────────────────────────────────────────
+// 渲染结果
+// ────────────────────────────────────────────────
+function renderResult(result) {
+  hide('progress-card');
+  show('result-section');
+
+  const score = result.overall_score ?? 0;
+  const dims  = result.dimensions ?? {};
+
+  // 综合评分
+  document.getElementById('export-score').textContent = score;
+
+  // 雷达图
+  const labels = Object.values(DIM_META).map(m => `${m.zh}\n${m.en}`);
+  const values = Object.keys(DIM_META).map(k => dims[k] ?? 0);
+  drawRadar(labels, values);
+
+  // 维度条形
+  const barsEl = document.getElementById('dim-bars');
+  barsEl.innerHTML = '';
+  Object.entries(DIM_META).forEach(([k, m]) => {
+    const v = dims[k] ?? 0;
+    barsEl.innerHTML += `
+      <div class="dim-item">
+        <div class="dim-label"><span>${m.zh}</span><span>${v}</span></div>
+        <div class="dim-bar"><div class="dim-fill" style="width:${v}%"></div></div>
+      </div>`;
+  });
+
+  // 文字分析
+  document.getElementById('summary-text').textContent = result.summary ?? '';
+
+  // 亮点
+  const sEl = document.getElementById('strengths-list');
+  sEl.innerHTML = (result.strengths ?? []).map(s =>
+    `<span class="tag tag-good">${s}</span>`).join('');
+
+  // 问题
+  const iEl = document.getElementById('issues-list');
+  iEl.innerHTML = (result.issues ?? []).map(s =>
+    `<span class="tag tag-bad">${s}</span>`).join('');
+
+  // 建议
+  const suEl = document.getElementById('suggestions-list');
+  suEl.innerHTML = (result.suggestions ?? []).map((s, i) =>
+    `<div class="suggestion-item"><span class="suggestion-num">${i+1}</span><span>${s}</span></div>`
+  ).join('');
+
+  // 统计数据小条
+  const ps = result._pose_stats ?? {};
+  const statsEl = document.getElementById('stats-row');
+  statsEl.innerHTML = [
+    ps.duration_seconds != null ? `<span class="stat-pill">时长 <strong>${ps.duration_seconds}s</strong></span>` : '',
+    ps.sampled_frames   != null ? `<span class="stat-pill">采样 <strong>${ps.sampled_frames} 帧</strong></span>` : '',
+    ps.detected_persons_avg != null ? `<span class="stat-pill">检测人数 <strong>${ps.detected_persons_avg}</strong></span>` : '',
+    ps.symmetry_score   != null ? `<span class="stat-pill">对称分 <strong>${ps.symmetry_score}/100</strong></span>` : '',
+  ].join('');
+}
+
+// ────────────────────────────────────────────────
+// Chart.js 雷达图
+// ────────────────────────────────────────────────
+function drawRadar(labels, values) {
+  const ctx = document.getElementById('radar-chart').getContext('2d');
+  if (radarChart) radarChart.destroy();
+
+  radarChart = new Chart(ctx, {
+    type: 'radar',
+    data: {
+      labels,
+      datasets: [{
+        label: '技术评分',
+        data: values,
+        backgroundColor: 'rgba(99,102,241,0.25)',
+        borderColor: '#818cf8',
+        borderWidth: 2,
+        pointBackgroundColor: '#f59e0b',
+        pointBorderColor: '#fff',
+        pointBorderWidth: 1.5,
+        pointRadius: 5,
+        pointHoverRadius: 7,
+      }],
+    },
+    options: {
+      responsive: true,
+      animation: { duration: 800, easing: 'easeOutQuart' },
+      scales: {
+        r: {
+          min: 0,
+          max: 100,
+          ticks: {
+            stepSize: 25,
+            display: false,
+          },
+          grid: {
+            color: 'rgba(99,102,241,0.2)',
+            lineWidth: 1,
+          },
+          angleLines: { color: 'rgba(99,102,241,0.18)', lineWidth: 1 },
+          pointLabels: {
+            color: '#94a3b8',
+            font: { size: 10, family: "'PingFang SC', 'Microsoft YaHei', sans-serif" },
+          },
+        },
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1e293b',
+          borderColor: '#334155',
+          borderWidth: 1,
+          titleColor: '#e2e8f0',
+          bodyColor: '#f59e0b',
+          callbacks: {
+            label: ctx => ` ${ctx.raw} / 100`,
+          },
+        },
+      },
+    },
+  });
+}
+
+// ────────────────────────────────────────────────
+// 保存战绩图（只导出图卡区域）
+// ────────────────────────────────────────────────
+async function saveChart() {
+  // 用 html2canvas 的思路：直接将 canvas 内容 + 标题合成为一张图
+  // 由于无法引入额外库，我们改为直接保存 Chart canvas 内容并叠加文字
+  const chartCanvas = document.getElementById('radar-chart');
+  const score = document.getElementById('export-score').textContent;
+
+  const W = 400, H = 460;
+  const out = document.createElement('canvas');
+  out.width = W;
+  out.height = H;
+  const ctx = out.getContext('2d');
+
+  // 背景
+  ctx.fillStyle = '#1e293b';
+  ctx.roundRect(0, 0, W, H, 14);
+  ctx.fill();
+
+  // 标题
+  ctx.fillStyle = '#818cf8';
+  ctx.font = 'bold 11px Arial';
+  ctx.textAlign = 'center';
+  ctx.letterSpacing = '2px';
+  ctx.fillText('BADMINTON · AI ANALYSIS', W / 2, 30);
+
+  // 综合评分
+  ctx.fillStyle = '#f59e0b';
+  ctx.font = 'bold 56px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText(score, W / 2, 88);
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '11px Arial';
+  ctx.fillText('综合评分', W / 2, 108);
+
+  // 雷达图
+  const chartSize = 280;
+  const chartX = (W - chartSize) / 2;
+  ctx.drawImage(chartCanvas, chartX, 120, chartSize, chartSize);
+
+  // 底部维度数据
+  const dims = {};
+  document.querySelectorAll('.dim-item').forEach(el => {
+    const spans = el.querySelectorAll('.dim-label span');
+    if (spans.length === 2) {
+      dims[spans[0].textContent.trim()] = parseInt(spans[1].textContent);
+    }
+  });
+  const dimEntries = Object.entries(dims);
+  const colW = W / 3;
+  const startY = 415;
+  ctx.font = '10px Arial';
+  ctx.textAlign = 'center';
+  dimEntries.forEach(([label, val], i) => {
+    const col = i % 3;
+    const row = Math.floor(i / 3);
+    const x = colW * col + colW / 2;
+    const y = startY + row * 22;
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText(label, x, y);
+    ctx.fillStyle = '#818cf8';
+    ctx.font = 'bold 11px Arial';
+    ctx.fillText(val, x, y + 13);
+    ctx.font = '10px Arial';
+  });
+
+  // 下载
+  const link = document.createElement('a');
+  link.download = `badminton-analysis-${score}pts.png`;
+  link.href = out.toDataURL('image/png');
+  link.click();
+}
+
+// ────────────────────────────────────────────────
+// 工具函数
+// ────────────────────────────────────────────────
+function show(id) { document.getElementById(id).classList.add('show'); }
+function hide(id) { document.getElementById(id).classList.remove('show'); }
+
+function hideAll() {
+  ['progress-card','error-card','result-section'].forEach(hide);
+}
+
+function showError(msg) {
+  hide('progress-card');
+  show('error-card');
+  document.getElementById('error-text').textContent = msg;
+  document.getElementById('analyze-btn').disabled = false;
+}
+
+function resetPage() {
+  if (pollTimer) clearInterval(pollTimer);
+  hideAll();
+  show('upload-section');
+  selectedFile = null;
+  fileInput.value = '';
+  document.getElementById('file-chosen').style.display = 'none';
+  document.getElementById('analyze-btn').disabled = true;
+  if (radarChart) { radarChart.destroy(); radarChart = null; }
+}
+
+// 让 upload-section 始终显示（不隐藏它）
+document.getElementById('upload-section').classList.add('show');
+</script>
+</body>
+</html>
