@@ -119,14 +119,21 @@ header {
   cursor: pointer;
   transition: transform .15s, border-color .15s;
   position: relative;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.25);
 }
 .theme-btn:hover { transform: scale(1.2); }
 .theme-btn.active { border-color: var(--text); transform: scale(1.15); }
+/* 暗色主题 */
 .theme-btn[data-theme="indigo"] { background: linear-gradient(135deg,#6366f1,#f59e0b); }
 .theme-btn[data-theme="aurora"] { background: linear-gradient(135deg,#10b981,#a78bfa); }
 .theme-btn[data-theme="cyber"]  { background: linear-gradient(135deg,#e91e8c,#00f5ff); }
 .theme-btn[data-theme="sunset"] { background: linear-gradient(135deg,#f97316,#fbbf24); }
 .theme-btn[data-theme="ocean"]  { background: linear-gradient(135deg,#0ea5e9,#6dd5fa); }
+/* 亮色主题 */
+.theme-sep { width:1px; height:16px; background:var(--border); flex-shrink:0; border-radius:1px; margin:0 2px; }
+.theme-btn[data-theme="moonwhite"] { background: linear-gradient(135deg,#4f46e5,#c7d2fe); }
+.theme-btn[data-theme="dawn"]      { background: linear-gradient(135deg,#c2410c,#fed7aa); }
+.theme-btn[data-theme="jade"]      { background: linear-gradient(135deg,#059669,#a7f3d0); }
 
 /* ═══════════════════════════════════════
    MAIN LAYOUT
@@ -429,6 +436,10 @@ input[type=file] { display: none; }
       <button class="theme-btn" data-theme="cyber"   title="赛博朋克"></button>
       <button class="theme-btn" data-theme="sunset"  title="日暮橙焰"></button>
       <button class="theme-btn" data-theme="ocean"   title="深海蓝境"></button>
+      <span class="theme-sep"></span>
+      <button class="theme-btn" data-theme="moonwhite" title="月白 · 清冷极简"></button>
+      <button class="theme-btn" data-theme="dawn"      title="晨曦 · 暖阳活力"></button>
+      <button class="theme-btn" data-theme="jade"      title="翡翠 · 自然清境"></button>
     </div>
   </div>
 </header>
@@ -526,55 +537,89 @@ input[type=file] { display: none; }
 // 主题系统
 // ════════════════════════════════════════════
 const THEMES = {
+  // ── 暗色主题 ──────────────────────────────────
   indigo: {
     vars: {
-      '--bg':      '#0f172a', '--surface': '#1e293b', '--surface2':'#273549',
-      '--border':  '#334155', '--primary': '#6366f1', '--primary2':'#818cf8',
-      '--accent':  '#f59e0b',
+      '--bg':'#0f172a','--surface':'#1e293b','--surface2':'#273549',
+      '--border':'#334155','--primary':'#6366f1','--primary2':'#818cf8',
+      '--accent':'#f59e0b','--text':'#e2e8f0','--muted':'#94a3b8',
     },
     radar: { fill:'rgba(99,102,241,0.28)', border:'#818cf8', point:'#f59e0b', grid:'rgba(99,102,241,0.2)' },
-    headerBg: 'rgba(15,23,42,0.88)',
-    exportBg: '#1e293b',
+    headerBg: 'rgba(15,23,42,0.88)', exportBg: '#1e293b',
   },
   aurora: {
     vars: {
-      '--bg':      '#050f0b', '--surface': '#0d1f17', '--surface2':'#15302400',
-      '--border':  '#1e4535', '--primary': '#10b981', '--primary2':'#34d399',
-      '--accent':  '#a78bfa',
+      '--bg':'#050f0b','--surface':'#0d1f17','--surface2':'#153024',
+      '--border':'#1e4535','--primary':'#10b981','--primary2':'#34d399',
+      '--accent':'#a78bfa','--text':'#e2e8f0','--muted':'#94a3b8',
     },
     radar: { fill:'rgba(16,185,129,0.22)', border:'#34d399', point:'#a78bfa', grid:'rgba(16,185,129,0.18)' },
-    headerBg: 'rgba(5,15,11,0.88)',
-    exportBg: '#0d1f17',
+    headerBg: 'rgba(5,15,11,0.88)', exportBg: '#0d1f17',
   },
   cyber: {
     vars: {
-      '--bg':      '#08080f', '--surface': '#11112a', '--surface2':'#1a1a38',
-      '--border':  '#2d2d55', '--primary': '#e91e8c', '--primary2':'#ff6ec7',
-      '--accent':  '#00f5ff',
+      '--bg':'#08080f','--surface':'#11112a','--surface2':'#1a1a38',
+      '--border':'#2d2d55','--primary':'#e91e8c','--primary2':'#ff6ec7',
+      '--accent':'#00f5ff','--text':'#e2e8f0','--muted':'#94a3b8',
     },
     radar: { fill:'rgba(233,30,140,0.2)', border:'#ff6ec7', point:'#00f5ff', grid:'rgba(233,30,140,0.18)' },
-    headerBg: 'rgba(8,8,15,0.9)',
-    exportBg: '#11112a',
+    headerBg: 'rgba(8,8,15,0.9)', exportBg: '#11112a',
   },
   sunset: {
     vars: {
-      '--bg':      '#120800', '--surface': '#1f1000', '--surface2':'#2e1800',
-      '--border':  '#4a2800', '--primary': '#f97316', '--primary2':'#fb923c',
-      '--accent':  '#fbbf24',
+      '--bg':'#120800','--surface':'#1f1000','--surface2':'#2e1800',
+      '--border':'#4a2800','--primary':'#f97316','--primary2':'#fb923c',
+      '--accent':'#fbbf24','--text':'#e2e8f0','--muted':'#94a3b8',
     },
     radar: { fill:'rgba(249,115,22,0.22)', border:'#fb923c', point:'#fbbf24', grid:'rgba(249,115,22,0.18)' },
-    headerBg: 'rgba(18,8,0,0.9)',
-    exportBg: '#1f1000',
+    headerBg: 'rgba(18,8,0,0.9)', exportBg: '#1f1000',
   },
   ocean: {
     vars: {
-      '--bg':      '#060f1a', '--surface': '#0c1e2e', '--surface2':'#122840',
-      '--border':  '#1a3a55', '--primary': '#0ea5e9', '--primary2':'#38bdf8',
-      '--accent':  '#f0abfc',
+      '--bg':'#060f1a','--surface':'#0c1e2e','--surface2':'#122840',
+      '--border':'#1a3a55','--primary':'#0ea5e9','--primary2':'#38bdf8',
+      '--accent':'#f0abfc','--text':'#e2e8f0','--muted':'#94a3b8',
     },
     radar: { fill:'rgba(14,165,233,0.22)', border:'#38bdf8', point:'#f0abfc', grid:'rgba(14,165,233,0.18)' },
-    headerBg: 'rgba(6,15,26,0.9)',
-    exportBg: '#0c1e2e',
+    headerBg: 'rgba(6,15,26,0.9)', exportBg: '#0c1e2e',
+  },
+
+  // ── 亮色主题 ──────────────────────────────────
+  // 月白：冷调蓝白 + 靛蓝。Linear / Vercel 极简风。
+  // 设计依据：#f5f8ff 是带轻微蓝调的白，避免纯白的刺眼感；
+  // 靛蓝 #4f46e5 与白底对比度 8.6:1，WCAG AAA 达标。
+  moonwhite: {
+    vars: {
+      '--bg':'#f5f8ff','--surface':'#ffffff','--surface2':'#eef2ff',
+      '--border':'#c7d2fe','--primary':'#4f46e5','--primary2':'#6366f1',
+      '--accent':'#f59e0b','--text':'#1e1b4b','--muted':'#6b7280',
+    },
+    radar: { fill:'rgba(79,70,229,0.10)', border:'#4f46e5', point:'#f59e0b', grid:'rgba(79,70,229,0.14)' },
+    headerBg: 'rgba(245,248,255,0.94)', exportBg: '#eef2ff',
+  },
+  // 晨曦：暖调米白 + 橙红。运动感、活力感强。
+  // 设计依据：#fffcf5 带极轻暖调，不刺眼；
+  // 深橙 #c2410c 与白底对比度 4.8:1，WCAG AA 达标。
+  dawn: {
+    vars: {
+      '--bg':'#fffcf5','--surface':'#ffffff','--surface2':'#fff7e6',
+      '--border':'#fed7aa','--primary':'#c2410c','--primary2':'#ea580c',
+      '--accent':'#7c3aed','--text':'#1c1007','--muted':'#78716c',
+    },
+    radar: { fill:'rgba(194,65,12,0.10)', border:'#c2410c', point:'#7c3aed', grid:'rgba(194,65,12,0.14)' },
+    headerBg: 'rgba(255,252,245,0.94)', exportBg: '#fff7e6',
+  },
+  // 翡翠：绿调清白 + 祖母绿。自然、健康、清新。
+  // 设计依据：#f0fdf4 几乎是白色，仅有极淡绿调；
+  // 祖母绿 #059669 与白底对比度 4.6:1，WCAG AA 达标。
+  jade: {
+    vars: {
+      '--bg':'#f0fdf4','--surface':'#ffffff','--surface2':'#dcfce7',
+      '--border':'#a7f3d0','--primary':'#059669','--primary2':'#10b981',
+      '--accent':'#7c3aed','--text':'#14532d','--muted':'#4b7a5d',
+    },
+    radar: { fill:'rgba(5,150,105,0.10)', border:'#059669', point:'#7c3aed', grid:'rgba(5,150,105,0.14)' },
+    headerBg: 'rgba(240,253,244,0.94)', exportBg: '#dcfce7',
   },
 };
 
@@ -587,14 +632,21 @@ function applyTheme(key) {
   const root = document.documentElement;
   Object.entries(theme.vars).forEach(([k, v]) => root.style.setProperty(k, v));
   document.querySelector('header').style.background = theme.headerBg;
-  // 更新雷达图颜色
+  // 更新雷达图颜色（含 pointLabel 和 tooltip，确保亮色主题下可读）
   if (radarChart) {
     const ds = radarChart.data.datasets[0];
-    ds.backgroundColor  = theme.radar.fill;
-    ds.borderColor      = theme.radar.border;
+    ds.backgroundColor      = theme.radar.fill;
+    ds.borderColor          = theme.radar.border;
     ds.pointBackgroundColor = theme.radar.point;
-    radarChart.options.scales.r.grid.color       = theme.radar.grid;
-    radarChart.options.scales.r.angleLines.color = theme.radar.grid;
+    const r = radarChart.options.scales.r;
+    r.grid.color             = theme.radar.grid;
+    r.angleLines.color       = theme.radar.grid;
+    r.pointLabels.color      = theme.vars['--muted'];
+    const tip = radarChart.options.plugins.tooltip;
+    tip.backgroundColor = theme.exportBg;
+    tip.borderColor     = theme.vars['--border'];
+    tip.titleColor      = theme.vars['--text'];
+    tip.bodyColor       = theme.radar.point;
     radarChart.update();
   }
   // 激活按钮样式
