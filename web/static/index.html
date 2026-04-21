@@ -576,6 +576,12 @@ input[type=file] { display: none; }
 'use strict';
 
 // ════════════════════════════════════════════
+// 图片页脚署名（修改这里即可）
+// ════════════════════════════════════════════
+const EXPORT_AUTHOR = 'Zmore · zmore.pro@outlook.com';
+const EXPORT_CREDIT = '🏸 Badminton AI · Powered by YOLOv8 + LLM';
+
+// ════════════════════════════════════════════
 // 主题系统
 // ════════════════════════════════════════════
 const THEMES = {
@@ -947,11 +953,11 @@ function saveChart() {
   const HERO_H     = 80;   // 头部区域高度
   const RADAR_SIZE = LW - PAD * 2;  // 雷达图撑满水平空间
 
-  // 动态高度：装饰线 + 头部 + 雷达图 + 水印
+  // 动态高度：装饰线 + 头部 + 雷达图 + 页脚（作者行 + 版权行）
   const LH = PAD + 3 + 14          // 顶部线
            + HERO_H + 16            // 头部行
            + RADAR_SIZE + 16        // 雷达图
-           + 1 + 20                 // 分隔线 + 水印
+           + 1 + 32                 // 分隔线 + 页脚两行
            + PAD;
 
   const out = document.createElement('canvas');
@@ -1027,11 +1033,14 @@ function saveChart() {
   ctx.stroke();
   y += 12;
 
-  // ── 底部水印 ──
+  // ── 页脚（作者 + 版权，两行）──
   ctx.textAlign = 'center';
   ctx.fillStyle = theme.vars['--muted'];
-  ctx.font      = `9px ${FONT}`;
-  ctx.fillText('🏸  Badminton AI · Powered by YOLOv8 + LLM', LW / 2, y + 10);
+  ctx.font      = `bold 10px ${FONT}`;
+  ctx.fillText(EXPORT_AUTHOR, LW / 2, y + 12);
+  ctx.fillStyle = theme.vars['--border'];
+  ctx.font      = `8px ${FONT}`;
+  ctx.fillText(EXPORT_CREDIT, LW / 2, y + 26);
 
   // ── 下载 ──
   const link    = document.createElement('a');
