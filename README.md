@@ -43,7 +43,7 @@ Point `.env` at any OpenAI-compatible endpoint — no code changes needed. Teste
 <!-- Add a UI screenshot here -->
 <!-- Suggested: drag the exported radar card PNG, or a full-page screenshot of the results view -->
 
-![BadmintonCoach UI](docs/screenshot.png)
+![BadmintonCoach UI](web/docs/screenshot.png)
 
 ---
 
