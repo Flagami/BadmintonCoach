@@ -34,6 +34,32 @@ ANGLE_LABELS = {
     "torso_lean":  "躯干倾斜",
 }
 
+_VEL_LABELS = {
+    "right_elbow": "右肘",
+    "left_elbow":  "左肘",
+    "right_knee":  "右膝",
+    "left_knee":   "左膝",
+    "torso_lean":  "躯干",
+}
+
+_PROXY_LABELS = {
+    "arm_power":        "手臂爆发力",
+    "footwork":         "步法灵活度",
+    "core_stability":   "躯干稳定性",
+    "strike_precision": "击球精准度",
+    "consistency":      "动作一致性",
+    "coordination":     "身体协调性",
+}
+
+_PROXY_EXPLAIN = {
+    "arm_power":        "右肘在最优区间占比 × 峰值角速度归一化",
+    "footwork":         "最深膝关节弯曲程度",
+    "core_stability":   "躯干倾斜标准差倒数映射",
+    "strike_precision": "击球区间右肘角度达标率",
+    "consistency":      "各角度标准差均值倒数映射",
+    "coordination":     "左右关节角速度对称比",
+}
+
 
 def _get_client() -> AsyncOpenAI:
     api_key = os.getenv("LLM_API_KEY", "")
@@ -46,19 +72,24 @@ def _get_client() -> AsyncOpenAI:
 
 
 def _build_prompt(pose_stats: dict) -> str:
-    duration = pose_stats.get("duration_seconds", 0)
-    sampled = pose_stats.get("sampled_frames", 0)
-    persons_avg = pose_stats.get("detected_persons_avg", 0)
-    symmetry = pose_stats.get("symmetry_score", 50)
-    angle_stats = pose_stats.get("angle_stats", {})
-    keyframes = pose_stats.get("keyframes", [])
+    duration     = pose_stats.get("duration_seconds", 0)
+    sampled      = pose_stats.get("sampled_frames", 0)
+    persons_avg  = pose_stats.get("detected_persons_avg", 0)
+    tracked      = pose_stats.get("tracked_persons", 1)
+    analyzed_id  = pose_stats.get("analyzed_person_id")
+    symmetry     = pose_stats.get("symmetry_score", 50)
+    angle_stats  = pose_stats.get("angle_stats", {})
+    ang_vel      = pose_stats.get("angular_velocity", {})
+    keyframes    = pose_stats.get("keyframes", [])
+    proxies      = pose_stats.get("proxies", {})
 
     lines = [
         "你是一位专业的羽毛球技术教练AI，请根据以下运动员骨骼关键点统计数据进行动作分析。",
         "",
         "【视频概况】",
         f"- 采样帧数: {sampled} 帧 / 视频时长: {duration} 秒",
-        f"- 平均检测到运动员人数: {persons_avg} 人",
+        f"- 视频中共检测到 {tracked} 人，本次分析对象为出现帧数最多的主目标（追踪ID={analyzed_id}）",
+        f"- 平均每帧检测到人数: {persons_avg} 人",
         "",
         "【关键角度统计（平均值 / 最小值 / 最大值 / 标准差）】",
     ]
@@ -77,17 +108,45 @@ def _build_prompt(pose_stats: dict) -> str:
 
     lines.append(f"- 左右身体对称分: {symmetry}/100（100为完美对称）")
 
+    # 角速度——反映动作的爆发性与流畅程度
+    if ang_vel:
+        lines += ["", "【角速度统计（°/秒，反映动作爆发性与流畅性）】"]
+        for key, label in _VEL_LABELS.items():
+            v = ang_vel.get(key)
+            if v:
+                lines.append(
+                    f"- {label}角速度: 均值 {v['mean']}°/s / 峰值 {v['max']}°/s"
+                )
+
+    # 维度参考分——算法预计算的客观锚点，提供给 LLM 校准用
+    valid_proxies = {k: v for k, v in proxies.items() if v is not None}
+    if valid_proxies:
+        lines += [
+            "",
+            "【维度参考分（基于客观指标的算法估算，供评分校准参考）】",
+        ]
+        for key, label in _PROXY_LABELS.items():
+            v = valid_proxies.get(key)
+            if v is not None:
+                explain = _PROXY_EXPLAIN.get(key, "")
+                lines.append(f"- {label}参考分: {v}/100  （{explain}）")
+        lines.append("（参考分偏差 ±15 分属正常范围，请结合整体数据综合评判，不要直接照抄）")
+
+    # 关键帧——按动作类型标注，比原先"数据最完整"更有参考价值
     if keyframes:
-        lines.append("")
-        lines.append("【关键帧详情（角度偏差最显著的帧）】")
+        lines += ["", "【关键帧详情（按动作类型标注）】"]
         for kf in keyframes:
-            ts = kf.get("timestamp", 0)
-            angs = kf.get("angles", {})
+            ts    = kf.get("timestamp", 0)
+            label = kf.get("label", "")
+            angs  = kf.get("angles", {})
             ang_str = "  ".join(
                 f"{ANGLE_LABELS.get(k, k)}: {v:.0f}°"
                 for k, v in angs.items()
             )
-            lines.append(f"- 第 {kf['frame_id']} 帧（{ts}s）: {ang_str or '无有效数据'}")
+            label_str = f"[{label}] " if label else ""
+            lines.append(
+                f"- 第 {kf['frame_id']} 帧（{ts}s）{label_str}: {ang_str or '无有效数据'}"
+            )
 
     lines += [
         "",
@@ -95,12 +154,12 @@ def _build_prompt(pose_stats: dict) -> str:
         "{",
         '  "overall_score": <综合评分 0-100，整数>,',
         '  "dimensions": {',
-        '    "arm_power":       <手臂爆发力 0-100>,',
-        '    "footwork":        <步法灵活度 0-100>,',
-        '    "core_stability":  <躯干稳定性 0-100>,',
-        '    "strike_precision":<击球精准度 0-100>,',
-        '    "coordination":    <身体协调性 0-100>,',
-        '    "consistency":     <动作一致性 0-100>',
+        '    "arm_power":        <手臂爆发力 0-100>,',
+        '    "footwork":         <步法灵活度 0-100>,',
+        '    "core_stability":   <躯干稳定性 0-100>,',
+        '    "strike_precision": <击球精准度 0-100>,',
+        '    "coordination":     <身体协调性 0-100>,',
+        '    "consistency":      <动作一致性 0-100>',
         '  },',
         '  "summary": "<整体分析，150-250字，口语化，指出亮点和不足>",',
         '  "strengths":   ["<优点1>", "<优点2>", "<优点3>"],',
@@ -115,13 +174,11 @@ def _build_prompt(pose_stats: dict) -> str:
 def _parse_response(text: str) -> dict:
     """从 LLM 返回文本中提取 JSON，容错处理 markdown 包裹等情况。"""
     text = text.strip()
-    # 去除 markdown 代码块
     text = re.sub(r"^```(?:json)?\s*", "", text)
     text = re.sub(r"\s*```$", "", text)
     try:
         return json.loads(text)
     except json.JSONDecodeError:
-        # 尝试找到第一个 { ... } 块
         match = re.search(r"\{[\s\S]+\}", text)
         if match:
             return json.loads(match.group())
@@ -144,7 +201,7 @@ async def analyze(pose_stats: dict) -> dict:
         }
     """
     client = _get_client()
-    model = os.getenv("LLM_MODEL", "gpt-4o")
+    model  = os.getenv("LLM_MODEL", "gpt-4o")
     prompt = _build_prompt(pose_stats)
 
     # 优先用 json_object 模式（更稳定），不支持时降级
@@ -162,10 +219,9 @@ async def analyze(pose_stats: dict) -> dict:
             temperature=0.3,
         )
 
-    raw = response.choices[0].message.content or ""
+    raw    = response.choices[0].message.content or ""
     result = _parse_response(raw)
 
-    # 字段校验与默认值
     result.setdefault("overall_score", 60)
     result.setdefault("dimensions", {})
     dims = result["dimensions"]
