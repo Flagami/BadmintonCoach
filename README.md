@@ -4,19 +4,42 @@
 
 ## 快速开始
 
-```bash
-# 1. 安装依赖
-pip install -r requirements.txt
+### 安装 uv（未安装时执行一次）
 
-# 2. 配置 LLM
+```bash
+# macOS / Linux
+curl -LsSf https://astral.sh/uv/install.sh | sh
+
+# Windows
+powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+### 克隆并启动
+
+```bash
+git clone <repo-url>
+cd badminton_training
+
+# 安装所有依赖（uv 自动创建虚拟环境并锁定版本）
+uv sync
+
+# 配置 LLM
 cp .env.example .env
 # 编辑 .env，填入 LLM_API_KEY / LLM_BASE_URL / LLM_MODEL
 
-# 3. 启动
-python -m uvicorn web.app:app --host 0.0.0.0 --port 8000
+# 启动服务
+uv run badminton-analysis
 
-# 4. 浏览器访问
+# 浏览器访问
 # http://localhost:8000
+```
+
+### GPU 版 PyTorch（可选）
+
+默认安装 CPU 版 torch，如需 CUDA 加速，取消 `pyproject.toml` 中 `[tool.uv]` 注释段后重新 sync：
+
+```bash
+uv sync
 ```
 
 ## 项目结构
@@ -28,7 +51,8 @@ web/
 ├── llm_analyzer.py     # LLM 调用层，构建 Prompt 并解析 JSON 结果
 └── static/
     └── index.html      # 单页前端（拖拽上传、进度条、六维雷达图）
-requirements.txt        # 所有依赖
+pyproject.toml          # 项目元信息与依赖声明
+uv.lock                 # 锁定依赖版本（提交到版本库）
 .env.example            # LLM 配置模板
 ```
 
@@ -56,10 +80,11 @@ requirements.txt        # 所有依赖
 
 ## LLM 配置
 
-支持任意 OpenAI 兼容接口，通过 `.env` 切换：
+支持任意 OpenAI 兼容接口，通过 `.env` 切换，无需改代码：
 
 ```bash
-# OpenAI
+# OpenAI（默认）
+LLM_API_KEY=sk-...
 LLM_BASE_URL=https://api.openai.com/v1
 LLM_MODEL=gpt-4o
 

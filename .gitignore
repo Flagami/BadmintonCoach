@@ -3,6 +3,7 @@ venv/
 env/
 ENV/
 .venv/
+__pycache__/
 
 # YOLO model files
 *.pt

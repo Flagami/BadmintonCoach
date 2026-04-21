@@ -134,6 +134,11 @@ async def _run_analysis(task_id: str, video_path: str):
             pass
 
 
-if __name__ == "__main__":
+def main():
+    """uv run badminton-analysis 的入口点。"""
     import uvicorn
     uvicorn.run("web.app:app", host="0.0.0.0", port=8000, reload=True)
+
+
+if __name__ == "__main__":
+    main()

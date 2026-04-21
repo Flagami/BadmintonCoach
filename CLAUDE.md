@@ -46,9 +46,9 @@ Configured via `.env` (never commit this file). Three variables:
 ## Running Locally
 
 ```bash
-pip install -r requirements.txt
+uv sync                # installs all deps into .venv, reads uv.lock
 cp .env.example .env   # fill in API key
-python -m uvicorn web.app:app --host 0.0.0.0 --port 8000 --reload
+uv run badminton-analysis   # starts uvicorn on :8000 with --reload
 ```
 
 ## Six Evaluation Dimensions
