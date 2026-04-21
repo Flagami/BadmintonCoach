@@ -304,10 +304,12 @@ def process_video(
     report(2, "Loading pose estimation model...")
     model = _get_model(model_name)
 
-    # Reset tracker to avoid ID state contamination from the previous video
+    # Reset predictor entirely so YOLO rebuilds fresh tracker state for each video.
+    # Setting only predictor.trackers = None leaves the predictor half-initialized,
+    # causing 'NoneType' object is not subscriptable on the second run.
     try:
         if hasattr(model, "predictor") and model.predictor is not None:
-            model.predictor.trackers = None
+            model.predictor = None
     except Exception:
         pass
 
