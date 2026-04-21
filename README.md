@@ -24,7 +24,7 @@ cd badminton_training
 uv sync
 
 # 配置 LLM
-cp .env.example .env
+cp .env .env
 # 编辑 .env，填入 LLM_API_KEY / LLM_BASE_URL / LLM_MODEL
 
 # 启动服务

@@ -6,331 +6,435 @@
 <title>羽毛球动作智能分析</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-  :root {
-    --bg:       #0f172a;
-    --surface:  #1e293b;
-    --surface2: #273549;
-    --border:   #334155;
-    --primary:  #6366f1;
-    --primary2: #818cf8;
-    --accent:   #f59e0b;
-    --green:    #10b981;
-    --red:      #f43f5e;
-    --text:     #e2e8f0;
-    --muted:    #94a3b8;
-    --radius:   14px;
-  }
+/* ── CSS 变量 / 主题基础 ── */
+:root {
+  --bg:       #0f172a;
+  --surface:  #1e293b;
+  --surface2: #273549;
+  --border:   #334155;
+  --primary:  #6366f1;
+  --primary2: #818cf8;
+  --accent:   #f59e0b;
+  --green:    #10b981;
+  --red:      #f43f5e;
+  --text:     #e2e8f0;
+  --muted:    #94a3b8;
+  --radius:   14px;
+  --header-h: 80px;
+}
 
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: background .3s, color .3s;
+}
 
-  /* ── Header ── */
-  header {
-    width: 100%;
-    padding: 20px 40px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    border-bottom: 1px solid var(--border);
-    background: rgba(30,41,59,0.8);
-    backdrop-filter: blur(12px);
-    position: sticky;
-    top: 0;
-    z-index: 10;
-  }
-  header .logo { font-size: 28px; }
-  header h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.5px; }
-  header .sub { font-size: 12px; color: var(--muted); margin-left: auto; }
+/* ═══════════════════════════════════════
+   HEADER
+═══════════════════════════════════════ */
+header {
+  width: 100%;
+  height: var(--header-h);
+  background: rgba(15,23,42,0.85);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  transition: background .3s, border-color .3s;
+}
+.header-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  height: 100%;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.logo-wrap {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 14px rgba(0,0,0,.35);
+  transition: background .3s;
+}
+.header-titles h1 {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.3px;
+}
+.gradient-text {
+  background: linear-gradient(120deg, var(--primary2) 0%, var(--accent) 80%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  transition: background .3s;
+}
+.header-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+  letter-spacing: 0.2px;
+}
 
-  /* ── Main ── */
-  main {
-    width: 100%;
-    max-width: 960px;
-    padding: 40px 20px 80px;
-    display: flex;
-    flex-direction: column;
-    gap: 32px;
-  }
+/* ── 主题选择器 ── */
+.theme-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.theme-label {
+  font-size: 11px;
+  color: var(--muted);
+  margin-right: 2px;
+  white-space: nowrap;
+}
+.theme-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform .15s, border-color .15s;
+  position: relative;
+}
+.theme-btn:hover { transform: scale(1.2); }
+.theme-btn.active { border-color: var(--text); transform: scale(1.15); }
+.theme-btn[data-theme="indigo"] { background: linear-gradient(135deg,#6366f1,#f59e0b); }
+.theme-btn[data-theme="aurora"] { background: linear-gradient(135deg,#10b981,#a78bfa); }
+.theme-btn[data-theme="cyber"]  { background: linear-gradient(135deg,#e91e8c,#00f5ff); }
+.theme-btn[data-theme="sunset"] { background: linear-gradient(135deg,#f97316,#fbbf24); }
+.theme-btn[data-theme="ocean"]  { background: linear-gradient(135deg,#0ea5e9,#6dd5fa); }
 
-  /* ── Upload Card ── */
-  .upload-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 32px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 20px;
-  }
+/* ═══════════════════════════════════════
+   MAIN LAYOUT
+═══════════════════════════════════════ */
+main {
+  width: 100%;
+  max-width: 960px;
+  padding: 36px 20px 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
 
-  .drop-zone {
-    width: 100%;
-    border: 2px dashed var(--border);
-    border-radius: 10px;
-    padding: 48px 20px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    cursor: pointer;
-    transition: border-color .2s, background .2s;
-  }
-  .drop-zone:hover, .drop-zone.drag-over {
-    border-color: var(--primary);
-    background: rgba(99,102,241,0.06);
-  }
-  .drop-icon { font-size: 48px; }
-  .drop-label { font-size: 16px; color: var(--muted); }
-  .drop-label span { color: var(--primary2); font-weight: 600; }
-  .drop-hint { font-size: 12px; color: var(--border); }
-  .file-chosen { font-size: 14px; color: var(--green); font-weight: 600; }
+/* ── 页面大标题区（header 下方）── */
+.hero {
+  text-align: center;
+  padding: 8px 0 4px;
+}
+.hero-title {
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  line-height: 1.15;
+}
+.hero-sub {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--muted);
+  letter-spacing: 0.4px;
+}
 
-  input[type=file] { display: none; }
+/* ═══════════════════════════════════════
+   UPLOAD CARD
+═══════════════════════════════════════ */
+.upload-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  transition: background .3s, border-color .3s;
+}
+.drop-zone {
+  width: 100%;
+  border: 2px dashed var(--border);
+  border-radius: 10px;
+  padding: 48px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+}
+.drop-zone:hover, .drop-zone.drag-over {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+}
+.drop-icon { font-size: 48px; }
+.drop-label { font-size: 16px; color: var(--muted); }
+.drop-label span { color: var(--primary2); font-weight: 600; }
+.drop-hint { font-size: 12px; color: var(--border); }
+.file-chosen { font-size: 14px; color: var(--green); font-weight: 600; }
+input[type=file] { display: none; }
 
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 12px 32px;
-    border-radius: 8px;
-    border: none;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: opacity .2s, transform .1s;
-  }
-  .btn:active { transform: scale(.97); }
-  .btn:disabled { opacity: .4; cursor: not-allowed; }
-  .btn-primary { background: var(--primary); color: #fff; }
-  .btn-primary:hover:not(:disabled) { background: var(--primary2); }
-  .btn-save { background: var(--accent); color: #000; font-weight: 700; }
-  .btn-save:hover { opacity: .88; }
-  .btn-reset { background: var(--surface2); color: var(--muted); }
-  .btn-reset:hover { color: var(--text); }
+/* ═══════════════════════════════════════
+   BUTTONS
+═══════════════════════════════════════ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 32px;
+  border-radius: 8px;
+  border: none;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity .2s, transform .1s, background .3s;
+}
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--primary2); }
+.btn-save { background: var(--accent); color: #000; font-weight: 700; }
+.btn-save:hover:not(:disabled) { opacity: .88; }
+.btn-reset { background: var(--surface2); color: var(--muted); }
+.btn-reset:hover { color: var(--text); }
 
-  /* ── Progress ── */
-  .progress-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 24px 28px;
-    display: none;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .progress-card.show { display: flex; }
-  .progress-header { display: flex; justify-content: space-between; align-items: center; }
-  .progress-label { font-size: 14px; font-weight: 600; }
-  .progress-pct { font-size: 14px; color: var(--primary2); font-weight: 700; }
-  .progress-bar-track {
-    width: 100%;
-    height: 8px;
-    background: var(--surface2);
-    border-radius: 99px;
-    overflow: hidden;
-  }
-  .progress-bar-fill {
-    height: 100%;
-    background: linear-gradient(90deg, var(--primary), var(--primary2));
-    border-radius: 99px;
-    transition: width .5s ease;
-    width: 0%;
-  }
-  .progress-msg { font-size: 13px; color: var(--muted); }
+/* ═══════════════════════════════════════
+   PROGRESS
+═══════════════════════════════════════ */
+.progress-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px 28px;
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+  transition: background .3s;
+}
+.progress-card.show { display: flex; }
+.progress-header { display: flex; justify-content: space-between; align-items: center; }
+.progress-label { font-size: 14px; font-weight: 600; }
+.progress-pct { font-size: 14px; color: var(--primary2); font-weight: 700; }
+.progress-bar-track {
+  width: 100%; height: 8px;
+  background: var(--surface2); border-radius: 99px; overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary), var(--primary2));
+  border-radius: 99px;
+  transition: width .5s ease;
+  width: 0%;
+}
+.progress-msg { font-size: 13px; color: var(--muted); }
 
-  /* ── Error ── */
-  .error-card {
-    background: rgba(244,63,94,.1);
-    border: 1px solid rgba(244,63,94,.3);
-    border-radius: var(--radius);
-    padding: 20px 24px;
-    display: none;
-    gap: 10px;
-    align-items: flex-start;
-  }
-  .error-card.show { display: flex; }
-  .error-icon { font-size: 20px; flex-shrink: 0; }
-  .error-text { font-size: 14px; color: #fda4af; line-height: 1.6; }
+/* ═══════════════════════════════════════
+   ERROR
+═══════════════════════════════════════ */
+.error-card {
+  background: rgba(244,63,94,.1);
+  border: 1px solid rgba(244,63,94,.3);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  display: none;
+  gap: 10px;
+  align-items: flex-start;
+}
+.error-card.show { display: flex; }
+.error-icon { font-size: 20px; flex-shrink: 0; }
+.error-text { font-size: 14px; color: #fda4af; line-height: 1.6; }
 
-  /* ── Result ── */
-  .result-section { display: none; flex-direction: column; gap: 24px; }
-  .result-section.show { display: flex; }
+/* ═══════════════════════════════════════
+   RESULT LAYOUT
+═══════════════════════════════════════ */
+.result-section { display: none; flex-direction: column; gap: 24px; }
+.result-section.show { display: flex; }
 
-  .result-grid {
-    display: grid;
-    grid-template-columns: 360px 1fr;
-    gap: 24px;
-  }
-  @media (max-width: 720px) {
-    .result-grid { grid-template-columns: 1fr; }
-  }
+/* align-items: start 防止等高拉伸导致文字截断 */
+.result-grid {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 740px) {
+  .result-grid { grid-template-columns: 1fr; }
+}
 
-  /* ── Radar Card ── */
-  .radar-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 24px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 16px;
-  }
-  .score-badge {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-  }
-  .score-num {
-    font-size: 52px;
-    font-weight: 800;
-    color: var(--accent);
-    line-height: 1;
-    letter-spacing: -2px;
-  }
-  .score-label { font-size: 12px; color: var(--muted); letter-spacing: 1px; }
-  .chart-wrap { width: 100%; position: relative; }
+/* ═══════════════════════════════════════
+   RADAR CARD（左）
+═══════════════════════════════════════ */
+.radar-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  transition: background .3s, border-color .3s;
+}
+.export-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--primary2);
+  text-transform: uppercase;
+}
+.export-score {
+  font-size: 52px;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1;
+  letter-spacing: -2px;
+}
+.export-score-label { font-size: 11px; color: var(--muted); letter-spacing: 1px; margin-top: -4px; }
+.chart-wrap { width: 100%; }
 
-  /* 可保存的图片区域 */
-  #chart-card-export {
-    background: var(--surface);
-    border-radius: 12px;
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-  }
-  #chart-card-export .export-title {
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 1.5px;
-    color: var(--primary2);
-    text-transform: uppercase;
-  }
-  #chart-card-export .export-score {
-    font-size: 40px;
-    font-weight: 800;
-    color: var(--accent);
-    line-height: 1;
-  }
+/* ── 维度小条 ── */
+.dim-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.dim-item { display: flex; flex-direction: column; gap: 4px; }
+.dim-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+.dim-label span:last-child { color: var(--primary2); font-weight: 700; }
+.dim-bar { height: 5px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+.dim-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary), var(--primary2));
+  border-radius: 99px;
+  transition: width .6s ease, background .3s;
+}
+.actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 4px; }
 
-  /* ── Analysis Card ── */
-  .analysis-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    overflow: hidden;
-  }
+/* ═══════════════════════════════════════
+   ANALYSIS CARD（右）
+   overflow: visible — 不再裁剪内容
+═══════════════════════════════════════ */
+.analysis-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  transition: background .3s, border-color .3s;
+  /* overflow: hidden 已移除，内容自然展开 */
+}
+.card-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--primary2);
+  text-transform: uppercase;
+}
+.summary-text {
+  font-size: 14px;
+  line-height: 1.85;
+  color: var(--muted);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.tag-section { display: flex; flex-direction: column; gap: 10px; }
+.tag-header { font-size: 13px; font-weight: 600; color: var(--text); }
+.tag-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.tag {
+  font-size: 12px;
+  padding: 5px 13px;
+  border-radius: 99px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.tag-good { background: rgba(16,185,129,.15); color: #34d399; border: 1px solid rgba(16,185,129,.25); }
+.tag-bad  { background: rgba(244,63,94,.12);  color: #fb7185; border: 1px solid rgba(244,63,94,.2);  }
 
-  .card-title {
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 1.2px;
-    color: var(--primary2);
-    text-transform: uppercase;
-  }
+.suggestion-list { display: flex; flex-direction: column; gap: 10px; }
+.suggestion-item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 13px 14px;
+  background: var(--surface2);
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.65;
+  transition: background .3s;
+}
+.suggestion-num {
+  flex-shrink: 0;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font-size: 11px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  margin-top: 1px;
+  transition: background .3s;
+}
 
-  .summary-text {
-    font-size: 14px;
-    line-height: 1.8;
-    color: var(--muted);
-    white-space: pre-wrap;
-  }
-
-  .tag-section { display: flex; flex-direction: column; gap: 10px; }
-  .tag-header { font-size: 13px; font-weight: 600; color: var(--text); }
-
-  .tag-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .tag {
-    font-size: 12px;
-    padding: 5px 12px;
-    border-radius: 99px;
-    font-weight: 500;
-  }
-  .tag-good { background: rgba(16,185,129,.15); color: #34d399; border: 1px solid rgba(16,185,129,.25); }
-  .tag-bad  { background: rgba(244,63,94,.12);  color: #fb7185; border: 1px solid rgba(244,63,94,.2); }
-
-  .suggestion-list { display: flex; flex-direction: column; gap: 10px; }
-  .suggestion-item {
-    display: flex;
-    gap: 10px;
-    align-items: flex-start;
-    padding: 12px;
-    background: var(--surface2);
-    border-radius: 8px;
-    font-size: 13px;
-    line-height: 1.6;
-  }
-  .suggestion-num {
-    flex-shrink: 0;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: var(--primary);
-    color: #fff;
-    font-size: 11px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-top: 1px;
-  }
-
-  /* ── Dimension bars ── */
-  .dim-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
-  .dim-item { display: flex; flex-direction: column; gap: 4px; }
-  .dim-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
-  .dim-label span:last-child { color: var(--primary2); font-weight: 700; }
-  .dim-bar { height: 5px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
-  .dim-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--primary2)); border-radius: 99px; }
-
-  .actions { display: flex; gap: 12px; justify-content: center; margin-top: 8px; }
-
-  /* ── Stats Row ── */
-  .stats-row {
-    display: flex;
-    gap: 16px;
-    font-size: 12px;
-    color: var(--muted);
-    flex-wrap: wrap;
-  }
-  .stat-pill {
-    background: var(--surface2);
-    border-radius: 6px;
-    padding: 4px 10px;
-  }
-  .stat-pill strong { color: var(--text); }
+/* ── 统计小条 ── */
+.stats-row { display: flex; gap: 12px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.stat-pill {
+  background: var(--surface2);
+  border-radius: 6px;
+  padding: 4px 10px;
+  transition: background .3s;
+}
+.stat-pill strong { color: var(--text); }
 </style>
 </head>
 <body>
 
+<!-- ════════════════ HEADER ════════════════ -->
 <header>
-  <span class="logo">🏸</span>
-  <h1>羽毛球动作智能分析</h1>
-  <span class="sub">YOLOv8 + LLM · 六维态势评估</span>
+  <div class="header-inner">
+    <div class="header-brand">
+      <div class="logo-wrap">🏸</div>
+      <div class="header-titles">
+        <h1>羽毛球<span class="gradient-text">动作智能分析</span></h1>
+        <p class="header-sub">YOLOv8 骨骼提取 · LLM 六维评分 · 一键分享战绩</p>
+      </div>
+    </div>
+    <div class="theme-picker">
+      <span class="theme-label">主题</span>
+      <button class="theme-btn active" data-theme="indigo" title="靛蓝深空"></button>
+      <button class="theme-btn" data-theme="aurora"  title="极光绿野"></button>
+      <button class="theme-btn" data-theme="cyber"   title="赛博朋克"></button>
+      <button class="theme-btn" data-theme="sunset"  title="日暮橙焰"></button>
+      <button class="theme-btn" data-theme="ocean"   title="深海蓝境"></button>
+    </div>
+  </div>
 </header>
 
+<!-- ════════════════ MAIN ════════════════ -->
 <main>
+
+  <!-- Hero -->
+  <div class="hero">
+    <h2 class="hero-title">上传视频，<span class="gradient-text">AI 教练</span>实时分析你的动作</h2>
+    <p class="hero-sub">基于骨骼关键点检测 · 生成六维雷达图 · 给出专业改进建议</p>
+  </div>
 
   <!-- Upload -->
   <section class="upload-card" id="upload-section">
@@ -366,17 +470,15 @@
 
   <!-- Result -->
   <section class="result-section" id="result-section">
-
     <div class="result-grid">
 
-      <!-- 左：雷达图卡片 -->
-      <div class="radar-card">
-        <div id="chart-card-export">
-          <span class="export-title">BADMINTON · AI ANALYSIS</span>
-          <span class="export-score" id="export-score">—</span>
-          <div class="chart-wrap">
-            <canvas id="radar-chart" width="300" height="300"></canvas>
-          </div>
+      <!-- 左：雷达图 -->
+      <div class="radar-card" id="radar-card">
+        <span class="export-title">Badminton · AI Analysis</span>
+        <span class="export-score" id="export-score">—</span>
+        <span class="export-score-label">综合评分</span>
+        <div class="chart-wrap">
+          <canvas id="radar-chart"></canvas>
         </div>
         <div class="dim-grid" id="dim-bars"></div>
         <div class="actions">
@@ -407,38 +509,121 @@
       </div>
 
     </div>
-
   </section>
 
 </main>
 
 <script>
-// ────────────────────────────────────────────────
-// 状态
-// ────────────────────────────────────────────────
-let selectedFile = null;
-let pollTimer = null;
-let radarChart = null;
+'use strict';
 
-const DIM_META = {
-  arm_power:       { zh: '手臂爆发力', en: 'Arm Power' },
-  footwork:        { zh: '步法灵活度', en: 'Footwork' },
-  core_stability:  { zh: '躯干稳定性', en: 'Core Stability' },
-  strike_precision:{ zh: '击球精准度', en: 'Precision' },
-  coordination:    { zh: '身体协调性', en: 'Coordination' },
-  consistency:     { zh: '动作一致性', en: 'Consistency' },
+// ════════════════════════════════════════════
+// 主题系统
+// ════════════════════════════════════════════
+const THEMES = {
+  indigo: {
+    vars: {
+      '--bg':      '#0f172a', '--surface': '#1e293b', '--surface2':'#273549',
+      '--border':  '#334155', '--primary': '#6366f1', '--primary2':'#818cf8',
+      '--accent':  '#f59e0b',
+    },
+    radar: { fill:'rgba(99,102,241,0.28)', border:'#818cf8', point:'#f59e0b', grid:'rgba(99,102,241,0.2)' },
+    headerBg: 'rgba(15,23,42,0.88)',
+    exportBg: '#1e293b',
+  },
+  aurora: {
+    vars: {
+      '--bg':      '#050f0b', '--surface': '#0d1f17', '--surface2':'#15302400',
+      '--border':  '#1e4535', '--primary': '#10b981', '--primary2':'#34d399',
+      '--accent':  '#a78bfa',
+    },
+    radar: { fill:'rgba(16,185,129,0.22)', border:'#34d399', point:'#a78bfa', grid:'rgba(16,185,129,0.18)' },
+    headerBg: 'rgba(5,15,11,0.88)',
+    exportBg: '#0d1f17',
+  },
+  cyber: {
+    vars: {
+      '--bg':      '#08080f', '--surface': '#11112a', '--surface2':'#1a1a38',
+      '--border':  '#2d2d55', '--primary': '#e91e8c', '--primary2':'#ff6ec7',
+      '--accent':  '#00f5ff',
+    },
+    radar: { fill:'rgba(233,30,140,0.2)', border:'#ff6ec7', point:'#00f5ff', grid:'rgba(233,30,140,0.18)' },
+    headerBg: 'rgba(8,8,15,0.9)',
+    exportBg: '#11112a',
+  },
+  sunset: {
+    vars: {
+      '--bg':      '#120800', '--surface': '#1f1000', '--surface2':'#2e1800',
+      '--border':  '#4a2800', '--primary': '#f97316', '--primary2':'#fb923c',
+      '--accent':  '#fbbf24',
+    },
+    radar: { fill:'rgba(249,115,22,0.22)', border:'#fb923c', point:'#fbbf24', grid:'rgba(249,115,22,0.18)' },
+    headerBg: 'rgba(18,8,0,0.9)',
+    exportBg: '#1f1000',
+  },
+  ocean: {
+    vars: {
+      '--bg':      '#060f1a', '--surface': '#0c1e2e', '--surface2':'#122840',
+      '--border':  '#1a3a55', '--primary': '#0ea5e9', '--primary2':'#38bdf8',
+      '--accent':  '#f0abfc',
+    },
+    radar: { fill:'rgba(14,165,233,0.22)', border:'#38bdf8', point:'#f0abfc', grid:'rgba(14,165,233,0.18)' },
+    headerBg: 'rgba(6,15,26,0.9)',
+    exportBg: '#0c1e2e',
+  },
 };
 
-// ────────────────────────────────────────────────
+let currentThemeKey = 'indigo';
+
+function applyTheme(key) {
+  const theme = THEMES[key];
+  if (!theme) return;
+  currentThemeKey = key;
+  const root = document.documentElement;
+  Object.entries(theme.vars).forEach(([k, v]) => root.style.setProperty(k, v));
+  document.querySelector('header').style.background = theme.headerBg;
+  // 更新雷达图颜色
+  if (radarChart) {
+    const ds = radarChart.data.datasets[0];
+    ds.backgroundColor  = theme.radar.fill;
+    ds.borderColor      = theme.radar.border;
+    ds.pointBackgroundColor = theme.radar.point;
+    radarChart.options.scales.r.grid.color       = theme.radar.grid;
+    radarChart.options.scales.r.angleLines.color = theme.radar.grid;
+    radarChart.update();
+  }
+  // 激活按钮样式
+  document.querySelectorAll('.theme-btn').forEach(b => b.classList.toggle('active', b.dataset.theme === key));
+}
+
+document.querySelectorAll('.theme-btn').forEach(btn => {
+  btn.addEventListener('click', () => applyTheme(btn.dataset.theme));
+});
+
+// ════════════════════════════════════════════
+// 状态
+// ════════════════════════════════════════════
+let selectedFile = null;
+let pollTimer    = null;
+let radarChart   = null;
+
+const DIM_META = {
+  arm_power:        { zh: '手臂爆发力', en: 'Arm Power' },
+  footwork:         { zh: '步法灵活度', en: 'Footwork'  },
+  core_stability:   { zh: '躯干稳定性', en: 'Core Stab.'},
+  strike_precision: { zh: '击球精准度', en: 'Precision' },
+  coordination:     { zh: '身体协调性', en: 'Coord.'    },
+  consistency:      { zh: '动作一致性', en: 'Consist.'  },
+};
+
+// ════════════════════════════════════════════
 // 文件选择
-// ────────────────────────────────────────────────
+// ════════════════════════════════════════════
 const fileInput = document.getElementById('file-input');
 const dropZone  = document.getElementById('drop-zone');
 
 fileInput.addEventListener('change', e => setFile(e.target.files[0]));
-
-dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
-dropZone.addEventListener('dragleave', ()  => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('dragover',  e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
 dropZone.addEventListener('drop', e => {
   e.preventDefault();
   dropZone.classList.remove('drag-over');
@@ -450,17 +635,16 @@ function setFile(f) {
   if (!f) return;
   selectedFile = f;
   const el = document.getElementById('file-chosen');
-  el.textContent = `✅ ${f.name} (${(f.size/1024/1024).toFixed(1)} MB)`;
+  el.textContent = `✅ ${f.name}  (${(f.size / 1024 / 1024).toFixed(1)} MB)`;
   el.style.display = 'block';
   document.getElementById('analyze-btn').disabled = false;
 }
 
-// ────────────────────────────────────────────────
+// ════════════════════════════════════════════
 // 开始分析
-// ────────────────────────────────────────────────
+// ════════════════════════════════════════════
 async function startAnalyze() {
   if (!selectedFile) return;
-
   hideAll();
   show('progress-card');
   document.getElementById('analyze-btn').disabled = true;
@@ -475,8 +659,7 @@ async function startAnalyze() {
       const err = await res.json().catch(() => ({ detail: res.statusText }));
       throw new Error(err.detail || '上传失败');
     }
-    const data = await res.json();
-    taskId = data.task_id;
+    taskId = (await res.json()).task_id;
   } catch (err) {
     showError('上传失败：' + err.message);
     return;
@@ -487,11 +670,8 @@ async function startAnalyze() {
 
 async function pollStatus(taskId) {
   try {
-    const res  = await fetch(`/api/status/${taskId}`);
-    const data = await res.json();
-
+    const data = await fetch(`/api/status/${taskId}`).then(r => r.json());
     updateProgress(data.progress || 0, data.message || '处理中...');
-
     if (data.status === 'done') {
       clearInterval(pollTimer);
       updateProgress(100, '分析完成！');
@@ -500,21 +680,19 @@ async function pollStatus(taskId) {
       clearInterval(pollTimer);
       showError(data.message || '处理出错，请重试');
     }
-  } catch (e) {
-    // 网络抖动，忽略，下次继续轮询
-  }
+  } catch (_) { /* 网络抖动，忽略 */ }
 }
 
 function updateProgress(pct, msg) {
-  document.getElementById('progress-bar').style.width  = pct + '%';
-  document.getElementById('progress-pct').textContent  = pct + '%';
-  document.getElementById('progress-msg').textContent  = msg;
-  document.getElementById('progress-label').textContent = pct < 70 ? '提取骨骼数据...' : 'AI 教练分析中...';
+  document.getElementById('progress-bar').style.width    = pct + '%';
+  document.getElementById('progress-pct').textContent    = pct + '%';
+  document.getElementById('progress-msg').textContent    = msg;
+  document.getElementById('progress-label').textContent  = pct < 70 ? '提取骨骼数据...' : 'AI 教练分析中...';
 }
 
-// ────────────────────────────────────────────────
+// ════════════════════════════════════════════
 // 渲染结果
-// ────────────────────────────────────────────────
+// ════════════════════════════════════════════
 function renderResult(result) {
   hide('progress-card');
   show('result-section');
@@ -522,10 +700,8 @@ function renderResult(result) {
   const score = result.overall_score ?? 0;
   const dims  = result.dimensions ?? {};
 
-  // 综合评分
   document.getElementById('export-score').textContent = score;
 
-  // 雷达图
   const labels = Object.values(DIM_META).map(m => `${m.zh}\n${m.en}`);
   const values = Object.keys(DIM_META).map(k => dims[k] ?? 0);
   drawRadar(labels, values);
@@ -542,42 +718,36 @@ function renderResult(result) {
       </div>`;
   });
 
-  // 文字分析
   document.getElementById('summary-text').textContent = result.summary ?? '';
 
-  // 亮点
-  const sEl = document.getElementById('strengths-list');
-  sEl.innerHTML = (result.strengths ?? []).map(s =>
-    `<span class="tag tag-good">${s}</span>`).join('');
+  document.getElementById('strengths-list').innerHTML =
+    (result.strengths ?? []).map(s => `<span class="tag tag-good">${s}</span>`).join('');
 
-  // 问题
-  const iEl = document.getElementById('issues-list');
-  iEl.innerHTML = (result.issues ?? []).map(s =>
-    `<span class="tag tag-bad">${s}</span>`).join('');
+  document.getElementById('issues-list').innerHTML =
+    (result.issues ?? []).map(s => `<span class="tag tag-bad">${s}</span>`).join('');
 
-  // 建议
-  const suEl = document.getElementById('suggestions-list');
-  suEl.innerHTML = (result.suggestions ?? []).map((s, i) =>
-    `<div class="suggestion-item"><span class="suggestion-num">${i+1}</span><span>${s}</span></div>`
-  ).join('');
+  document.getElementById('suggestions-list').innerHTML =
+    (result.suggestions ?? []).map((s, i) =>
+      `<div class="suggestion-item"><span class="suggestion-num">${i + 1}</span><span>${s}</span></div>`
+    ).join('');
 
-  // 统计数据小条
   const ps = result._pose_stats ?? {};
-  const statsEl = document.getElementById('stats-row');
-  statsEl.innerHTML = [
-    ps.duration_seconds != null ? `<span class="stat-pill">时长 <strong>${ps.duration_seconds}s</strong></span>` : '',
-    ps.sampled_frames   != null ? `<span class="stat-pill">采样 <strong>${ps.sampled_frames} 帧</strong></span>` : '',
-    ps.detected_persons_avg != null ? `<span class="stat-pill">检测人数 <strong>${ps.detected_persons_avg}</strong></span>` : '',
-    ps.symmetry_score   != null ? `<span class="stat-pill">对称分 <strong>${ps.symmetry_score}/100</strong></span>` : '',
+  document.getElementById('stats-row').innerHTML = [
+    ps.duration_seconds    != null ? `<span class="stat-pill">时长 <strong>${ps.duration_seconds}s</strong></span>` : '',
+    ps.sampled_frames      != null ? `<span class="stat-pill">采样 <strong>${ps.sampled_frames} 帧</strong></span>` : '',
+    ps.detected_persons_avg!= null ? `<span class="stat-pill">检测人数 <strong>${ps.detected_persons_avg}</strong></span>` : '',
+    ps.symmetry_score      != null ? `<span class="stat-pill">对称分 <strong>${ps.symmetry_score}/100</strong></span>` : '',
   ].join('');
 }
 
-// ────────────────────────────────────────────────
+// ════════════════════════════════════════════
 // Chart.js 雷达图
-// ────────────────────────────────────────────────
+// ════════════════════════════════════════════
 function drawRadar(labels, values) {
   const ctx = document.getElementById('radar-chart').getContext('2d');
   if (radarChart) radarChart.destroy();
+
+  const t = THEMES[currentThemeKey].radar;
 
   radarChart = new Chart(ctx, {
     type: 'radar',
@@ -586,139 +756,150 @@ function drawRadar(labels, values) {
       datasets: [{
         label: '技术评分',
         data: values,
-        backgroundColor: 'rgba(99,102,241,0.25)',
-        borderColor: '#818cf8',
-        borderWidth: 2,
-        pointBackgroundColor: '#f59e0b',
-        pointBorderColor: '#fff',
-        pointBorderWidth: 1.5,
-        pointRadius: 5,
-        pointHoverRadius: 7,
+        backgroundColor:      t.fill,
+        borderColor:          t.border,
+        borderWidth:          2,
+        pointBackgroundColor: t.point,
+        pointBorderColor:     '#fff',
+        pointBorderWidth:     1.5,
+        pointRadius:          5,
+        pointHoverRadius:     7,
       }],
     },
     options: {
       responsive: true,
-      animation: { duration: 800, easing: 'easeOutQuart' },
+      animation: { duration: 900, easing: 'easeOutQuart' },
       scales: {
         r: {
-          min: 0,
-          max: 100,
-          ticks: {
-            stepSize: 25,
-            display: false,
-          },
-          grid: {
-            color: 'rgba(99,102,241,0.2)',
-            lineWidth: 1,
-          },
-          angleLines: { color: 'rgba(99,102,241,0.18)', lineWidth: 1 },
+          min: 0, max: 100,
+          ticks: { stepSize: 25, display: false },
+          grid:       { color: t.grid, lineWidth: 1 },
+          angleLines: { color: t.grid, lineWidth: 1 },
           pointLabels: {
-            color: '#94a3b8',
-            font: { size: 10, family: "'PingFang SC', 'Microsoft YaHei', sans-serif" },
+            color: getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#94a3b8',
+            font: { size: 10, family: "'PingFang SC','Microsoft YaHei',sans-serif" },
           },
         },
       },
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: '#1e293b',
-          borderColor: '#334155',
+          backgroundColor: THEMES[currentThemeKey].exportBg,
+          borderColor: THEMES[currentThemeKey].vars['--border'],
           borderWidth: 1,
           titleColor: '#e2e8f0',
-          bodyColor: '#f59e0b',
-          callbacks: {
-            label: ctx => ` ${ctx.raw} / 100`,
-          },
+          bodyColor:  t.point,
+          callbacks: { label: c => ` ${c.raw} / 100` },
         },
       },
     },
   });
 }
 
-// ────────────────────────────────────────────────
-// 保存战绩图（只导出图卡区域）
-// ────────────────────────────────────────────────
-async function saveChart() {
-  // 用 html2canvas 的思路：直接将 canvas 内容 + 标题合成为一张图
-  // 由于无法引入额外库，我们改为直接保存 Chart canvas 内容并叠加文字
+// ════════════════════════════════════════════
+// 保存战绩图
+// 画布：500 × 600，四周留 40px 安全边距
+// ════════════════════════════════════════════
+function saveChart() {
   const chartCanvas = document.getElementById('radar-chart');
-  const score = document.getElementById('export-score').textContent;
+  const score       = document.getElementById('export-score').textContent;
+  const theme       = THEMES[currentThemeKey];
 
-  const W = 400, H = 460;
+  const PAD = 44;          // 四周内边距
+  const W   = 500;
+  const H   = 620;
   const out = document.createElement('canvas');
-  out.width = W;
+  out.width  = W;
   out.height = H;
-  const ctx = out.getContext('2d');
+  const ctx  = out.getContext('2d');
 
-  // 背景
-  ctx.fillStyle = '#1e293b';
-  ctx.roundRect(0, 0, W, H, 14);
-  ctx.fill();
+  // ── 背景 ──
+  ctx.fillStyle = theme.exportBg;
+  if (ctx.roundRect) {
+    ctx.roundRect(0, 0, W, H, 18); ctx.fill();
+  } else {
+    ctx.fillRect(0, 0, W, H);
+  }
 
-  // 标题
-  ctx.fillStyle = '#818cf8';
+  // ── 顶部装饰线 ──
+  const grad = ctx.createLinearGradient(PAD, 0, W - PAD, 0);
+  grad.addColorStop(0, theme.vars['--primary']);
+  grad.addColorStop(1, theme.vars['--accent']);
+  ctx.fillStyle = grad;
+  ctx.fillRect(PAD, PAD - 8, W - PAD * 2, 3);
+
+  // ── 标题 ──
+  ctx.fillStyle = theme.vars['--primary2'];
   ctx.font = 'bold 11px Arial';
   ctx.textAlign = 'center';
-  ctx.letterSpacing = '2px';
-  ctx.fillText('BADMINTON · AI ANALYSIS', W / 2, 30);
+  ctx.fillText('BADMINTON · AI ANALYSIS', W / 2, PAD + 18);
 
-  // 综合评分
-  ctx.fillStyle = '#f59e0b';
-  ctx.font = 'bold 56px Arial';
-  ctx.textAlign = 'center';
-  ctx.fillText(score, W / 2, 88);
+  // ── 综合评分 ──
+  ctx.fillStyle = theme.vars['--accent'];
+  ctx.font = 'bold 64px Arial';
+  ctx.fillText(score, W / 2, PAD + 92);
 
   ctx.fillStyle = '#94a3b8';
-  ctx.font = '11px Arial';
-  ctx.fillText('综合评分', W / 2, 108);
+  ctx.font = '12px Arial';
+  ctx.fillText('综合评分 / 100', W / 2, PAD + 116);
 
-  // 雷达图
-  const chartSize = 280;
-  const chartX = (W - chartSize) / 2;
-  ctx.drawImage(chartCanvas, chartX, 120, chartSize, chartSize);
+  // ── 雷达图 ──
+  const chartSize = W - PAD * 2;   // 412px，充分撑满
+  const chartY    = PAD + 132;
+  ctx.drawImage(chartCanvas, PAD, chartY, chartSize, chartSize);
 
-  // 底部维度数据
+  // ── 分隔线 ──
+  const sepY = chartY + chartSize + 18;
+  ctx.strokeStyle = theme.vars['--border'];
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(PAD, sepY); ctx.lineTo(W - PAD, sepY);
+  ctx.stroke();
+
+  // ── 维度数据（2列3行）──
   const dims = {};
   document.querySelectorAll('.dim-item').forEach(el => {
     const spans = el.querySelectorAll('.dim-label span');
-    if (spans.length === 2) {
-      dims[spans[0].textContent.trim()] = parseInt(spans[1].textContent);
-    }
+    if (spans.length === 2) dims[spans[0].textContent.trim()] = parseInt(spans[1].textContent);
   });
   const dimEntries = Object.entries(dims);
-  const colW = W / 3;
-  const startY = 415;
-  ctx.font = '10px Arial';
+  const cols   = 3;
+  const colW   = (W - PAD * 2) / cols;
+  const rowH   = 34;
+  const dimStartY = sepY + 22;
+
   ctx.textAlign = 'center';
   dimEntries.forEach(([label, val], i) => {
-    const col = i % 3;
-    const row = Math.floor(i / 3);
-    const x = colW * col + colW / 2;
-    const y = startY + row * 22;
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const x   = PAD + colW * col + colW / 2;
+    const y   = dimStartY + row * rowH;
     ctx.fillStyle = '#94a3b8';
-    ctx.fillText(label, x, y);
-    ctx.fillStyle = '#818cf8';
-    ctx.font = 'bold 11px Arial';
-    ctx.fillText(val, x, y + 13);
     ctx.font = '10px Arial';
+    ctx.fillText(label, x, y);
+    ctx.fillStyle = theme.vars['--primary2'];
+    ctx.font = 'bold 13px Arial';
+    ctx.fillText(String(val), x, y + 16);
   });
 
-  // 下载
-  const link = document.createElement('a');
-  link.download = `badminton-analysis-${score}pts.png`;
-  link.href = out.toDataURL('image/png');
+  // ── 底部版权 ──
+  ctx.fillStyle = theme.vars['--border'];
+  ctx.font = '9px Arial';
+  ctx.fillText('🏸  Badminton AI · Powered by YOLOv8 + LLM', W / 2, H - 18);
+
+  // ── 下载 ──
+  const link     = document.createElement('a');
+  link.download  = `badminton-${score}pts-${currentThemeKey}.png`;
+  link.href      = out.toDataURL('image/png');
   link.click();
 }
 
-// ────────────────────────────────────────────────
-// 工具函数
-// ────────────────────────────────────────────────
+// ════════════════════════════════════════════
+// 工具
+// ════════════════════════════════════════════
 function show(id) { document.getElementById(id).classList.add('show'); }
 function hide(id) { document.getElementById(id).classList.remove('show'); }
-
-function hideAll() {
-  ['progress-card','error-card','result-section'].forEach(hide);
-}
+function hideAll() { ['progress-card','error-card','result-section'].forEach(hide); }
 
 function showError(msg) {
   hide('progress-card');
@@ -730,7 +911,6 @@ function showError(msg) {
 function resetPage() {
   if (pollTimer) clearInterval(pollTimer);
   hideAll();
-  show('upload-section');
   selectedFile = null;
   fileInput.value = '';
   document.getElementById('file-chosen').style.display = 'none';
@@ -738,7 +918,7 @@ function resetPage() {
   if (radarChart) { radarChart.destroy(); radarChart = null; }
 }
 
-// 让 upload-section 始终显示（不隐藏它）
+// 初始化
 document.getElementById('upload-section').classList.add('show');
 </script>
 </body>

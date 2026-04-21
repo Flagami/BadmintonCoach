@@ -40,7 +40,7 @@ def _get_client() -> AsyncOpenAI:
     base_url = os.getenv("LLM_BASE_URL", "https://api.openai.com/v1")
     if not api_key:
         raise ValueError(
-            "未配置 LLM_API_KEY，请复制 .env.example 为 .env 并填写 API 密钥"
+            "未配置 LLM_API_KEY，请复制 .env 为 .env 并填写 API 密钥"
         )
     return AsyncOpenAI(api_key=api_key, base_url=base_url)
 

@@ -47,7 +47,7 @@ Configured via `.env` (never commit this file). Three variables:
 
 ```bash
 uv sync                # installs all deps into .venv, reads uv.lock
-cp .env.example .env   # fill in API key
+cp .env .env   # fill in API key
 uv run badminton-analysis   # starts uvicorn on :8000 with --reload
 ```
 
