@@ -115,6 +115,7 @@ async def _run_analysis(task_id: str, video_path: str):
             "sampled_frames": pose_stats["sampled_frames"],
             "detected_persons_avg": pose_stats["detected_persons_avg"],
             "symmetry_score": pose_stats["symmetry_score"],
+            "avatar_image": pose_stats.get("avatar_image"),
         }
 
         progress(100, "Analysis complete!")

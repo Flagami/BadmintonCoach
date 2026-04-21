@@ -48,4 +48,8 @@ Thumbs.db
 # LLM config (excluded from repo)
 .env
 
+# Claude Code
+CLAUDE.md
+.claude/
+
 

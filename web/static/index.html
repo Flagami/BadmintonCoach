@@ -324,13 +324,25 @@ input[type=file] { display: none; }
   gap: 16px;
   transition: background .3s, border-color .3s;
 }
-/* ── Radar card header: score (left) | divider | title+nickname (right) ── */
+/* ── Radar card header: avatar | score | divider | title+nickname ── */
 .card-hero {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
   width: 100%;
 }
+.hero-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 15%;
+  border: 2.5px solid var(--primary);
+  flex-shrink: 0;
+  display: none;
+  transition: border-color .3s;
+}
+.hero-avatar.has-img { display: block; }
 .hero-score {
   display: flex;
   flex-direction: column;
@@ -551,6 +563,7 @@ input[type=file] { display: none; }
       <!-- Left: radar card -->
       <div class="radar-card" id="radar-card">
         <div class="card-hero">
+          <img class="hero-avatar" id="hero-avatar" alt="Player snapshot" />
           <div class="hero-score">
             <span class="export-score" id="export-score">—</span>
             <span class="export-score-label" id="score-label">Overall Score</span>
@@ -976,6 +989,15 @@ function _renderStats(ps) {
     ps.detected_persons_avg!= null ? `<span class="stat-pill">${t('stat_persons')} <strong>${ps.detected_persons_avg}</strong></span>` : '',
     ps.symmetry_score      != null ? `<span class="stat-pill">${t('stat_symmetry')} <strong>${ps.symmetry_score}/100</strong></span>` : '',
   ].join('');
+
+  const avatarEl = document.getElementById('hero-avatar');
+  if (ps.avatar_image) {
+    avatarEl.src = ps.avatar_image;
+    avatarEl.classList.add('has-img');
+  } else {
+    avatarEl.src = '';
+    avatarEl.classList.remove('has-img');
+  }
 }
 
 // ════════════════════════════════════════════
@@ -1044,24 +1066,34 @@ function saveChart() {
   const chartCanvas = document.getElementById('radar-chart');
   const score       = document.getElementById('export-score').textContent;
   const playerTitle = document.getElementById('player-title').textContent;
+  const avatarEl    = document.getElementById('hero-avatar');
+  const hasAvatar   = avatarEl && avatarEl.complete && avatarEl.naturalWidth > 0
+                      && avatarEl.classList.contains('has-img');
   const theme       = THEMES[currentThemeKey];
 
-  const SCALE      = 2;    // retina scale factor
-  const PAD        = 36;   // logical padding
-  const LW         = 500;  // logical width
-  const HERO_H     = 80;   // header row height
-  const RADAR_SIZE = LW - PAD * 2;  // radar fills full width
+  const SCALE      = 2;
+  const PAD        = 36;
+  const LW         = 500;
+  const HERO_H     = 84;
+  const RADAR_SIZE = LW - PAD * 2;
 
-  // Dynamic height: top line + header + radar + footer (author + credit)
-  const LH = PAD + 3 + 14          // top decoration line
-           + HERO_H + 16            // header row
-           + RADAR_SIZE + 16        // radar chart
-           + 1 + 32                 // separator + two footer lines
+  // Avatar column: 68 px diameter + 10 px gap when present; 0 otherwise
+  const AV_D    = hasAvatar ? 68 : 0;
+  const AV_GAP  = hasAvatar ? 12 : 0;
+  const SCORE_W = 80;
+  const DIVX    = PAD + AV_D + AV_GAP + SCORE_W;
+  const DIV_H   = 60;
+  const RSTART  = DIVX + 16;
+
+  const LH = PAD + 3 + 14
+           + HERO_H + 16
+           + RADAR_SIZE + 16
+           + 1 + 32
            + PAD;
 
   const out = document.createElement('canvas');
-  out.width  = LW   * SCALE;
-  out.height = LH   * SCALE;
+  out.width  = LW * SCALE;
+  out.height = LH * SCALE;
   const ctx  = out.getContext('2d');
   ctx.scale(SCALE, SCALE);
 
@@ -1082,22 +1114,36 @@ function saveChart() {
   ctx.fillRect(PAD, y, LW - PAD * 2, 3);
   y += 17;
 
-  // Header: score (left) | divider | card title + player title (right)
-  const DIVX    = PAD + 96;          // divider x position
-  const DIV_H   = 60;
-  const LBLOCK  = DIVX - PAD;        // left block usable width
-  const RSTART  = DIVX + 16;         // right text start x
+  // Avatar (circular, clipped)
+  if (hasAvatar) {
+    const AV_R  = AV_D / 2;
+    const AV_CX = PAD + AV_R;
+    const AV_CY = y + HERO_H / 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(AV_CX, AV_CY, AV_R, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(avatarEl, AV_CX - AV_R, AV_CY - AV_R, AV_D, AV_D);
+    ctx.restore();
+    // Ring border
+    ctx.strokeStyle = theme.vars['--primary'];
+    ctx.lineWidth   = 2.5;
+    ctx.beginPath();
+    ctx.arc(AV_CX, AV_CY, AV_R, 0, Math.PI * 2);
+    ctx.stroke();
+  }
 
   // Score number
+  const SCORE_CX = PAD + AV_D + AV_GAP + SCORE_W / 2;
   ctx.textAlign = 'center';
   ctx.fillStyle = theme.vars['--accent'];
-  ctx.font      = `bold 56px Arial`;
-  ctx.fillText(score, PAD + LBLOCK / 2, y + 46);
+  ctx.font      = `bold 52px Arial`;
+  ctx.fillText(score, SCORE_CX, y + 50);
 
   // Score label
   ctx.fillStyle = theme.vars['--muted'];
   ctx.font      = `10px ${FONT}`;
-  ctx.fillText(t('score_label'), PAD + LBLOCK / 2, y + 60);
+  ctx.fillText(t('score_label'), SCORE_CX, y + 65);
 
   // Vertical divider
   ctx.strokeStyle = theme.vars['--border'];
@@ -1111,12 +1157,12 @@ function saveChart() {
   ctx.textAlign = 'left';
   ctx.fillStyle = theme.vars['--primary2'];
   ctx.font      = `bold 13px ${FONT}`;
-  ctx.fillText(t('export_card_title'), RSTART, y + 20);
+  ctx.fillText(t('export_card_title'), RSTART, y + 22);
 
   // Player title
   ctx.fillStyle = theme.vars['--accent'];
   ctx.font      = `bold 22px ${FONT}`;
-  ctx.fillText(playerTitle, RSTART, y + 52);
+  ctx.fillText(playerTitle, RSTART, y + 54);
 
   y += HERO_H + 16;
 
@@ -1170,6 +1216,8 @@ function resetPage() {
   document.getElementById('file-chosen').style.display = 'none';
   document.getElementById('analyze-btn').disabled = true;
   if (radarChart) { radarChart.destroy(); radarChart = null; }
+  const av = document.getElementById('hero-avatar');
+  av.src = ''; av.classList.remove('has-img');
   show('upload-section');
 }
 

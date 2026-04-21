@@ -6,6 +6,7 @@ subject with the most appearances, and extract skeleton angles, angular velocity
 proxy metrics, and aggregate statistics.
 """
 
+import base64
 import cv2
 import numpy as np
 from pathlib import Path
@@ -278,6 +279,51 @@ def _compute_proxies(angle_series: dict, angular_velocity: dict, stats: dict) ->
     }
 
 
+def _extract_avatar(video_path: str, frame_id: int, bbox_xyxy: list) -> Optional[str]:
+    """
+    Seek to frame_id in the video, crop the person's bounding box with padding,
+    and return a base64-encoded JPEG data URL suitable for use as an avatar image.
+    """
+    cap = cv2.VideoCapture(video_path)
+    if not cap.isOpened():
+        return None
+    try:
+        cap.set(cv2.CAP_PROP_POS_FRAMES, frame_id)
+        ret, frame = cap.read()
+        if not ret or frame is None:
+            return None
+
+        h, w = frame.shape[:2]
+        x1, y1, x2, y2 = [float(v) for v in bbox_xyxy]
+
+        # 12% padding so shoulders and head are clearly visible
+        pad_x = (x2 - x1) * 0.12
+        pad_y = (y2 - y1) * 0.12
+        x1 = max(0, int(x1 - pad_x))
+        y1 = max(0, int(y1 - pad_y))
+        x2 = min(w, int(x2 + pad_x))
+        y2 = min(h, int(y2 + pad_y))
+
+        if x2 <= x1 or y2 <= y1:
+            return None
+
+        crop = frame[y1:y2, x1:x2]
+
+        # Resize so the longer edge is at most 320 px
+        ch, cw = crop.shape[:2]
+        scale = min(320 / max(cw, ch), 1.0)
+        if scale < 1.0:
+            crop = cv2.resize(
+                crop, (int(cw * scale), int(ch * scale)),
+                interpolation=cv2.INTER_AREA,
+            )
+
+        _, buf = cv2.imencode(".jpg", crop, [cv2.IMWRITE_JPEG_QUALITY, 88])
+        return "data:image/jpeg;base64," + base64.b64encode(bytes(buf)).decode()
+    finally:
+        cap.release()
+
+
 def process_video(
     video_path: str,
     model_name: str = "yolov8n-pose.pt",
@@ -373,8 +419,11 @@ def process_video(
                         _synthetic_counter += 1
 
                     bbox_area = 0.0
+                    bbox_xyxy = None
                     if has_boxes and i < len(result.boxes.xyxy):
-                        bbox_area = _bbox_area(result.boxes.xyxy[i].cpu().numpy())
+                        bbox_arr  = result.boxes.xyxy[i].cpu().numpy()
+                        bbox_area = _bbox_area(bbox_arr)
+                        bbox_xyxy = bbox_arr.tolist()
 
                     conf_avg = float(conf[conf > 0.5].mean()) if (conf > 0.5).any() else 0.0
                     n_persons += 1
@@ -387,6 +436,7 @@ def process_video(
                         "angles":    ang,
                         "conf_avg":  conf_avg,
                         "bbox_area": bbox_area,
+                        "bbox_xyxy": bbox_xyxy,
                     })
 
             person_counts.append(n_persons)
@@ -409,6 +459,7 @@ def process_video(
             "analyzed_person_id": None,
             "angle_stats": {}, "angular_velocity": {},
             "symmetry_score": 50.0, "keyframes": [], "proxies": {},
+            "avatar_image": None,
         }
 
     # Primary subject selection: most tracked frames; ties broken by largest mean bounding box
@@ -436,6 +487,14 @@ def process_video(
     proxies    = _compute_proxies(angle_series, ang_vel, stats)
     persons_avg = round(statistics.mean(person_counts), 1) if person_counts else 0.0
 
+    # Pick the frame with largest bbox × most angles as the avatar source
+    avatar_candidates = [f for f in main_frames if f.get("bbox_xyxy") is not None]
+    avatar_image: Optional[str] = None
+    if avatar_candidates:
+        best = max(avatar_candidates, key=lambda f: f["bbox_area"] * len(f["angles"]))
+        report(69, "Extracting player snapshot...")
+        avatar_image = _extract_avatar(str(path), best["frame_id"], best["bbox_xyxy"])
+
     report(70, "Skeleton data extraction complete, preparing for AI analysis...")
 
     return {
@@ -451,4 +510,5 @@ def process_video(
         "symmetry_score":      symmetry,
         "keyframes":           keyframes,
         "proxies":             proxies,
+        "avatar_image":        avatar_image,
     }
