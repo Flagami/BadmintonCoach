@@ -305,33 +305,57 @@ input[type=file] { display: none; }
   gap: 16px;
   transition: background .3s, border-color .3s;
 }
-.export-title {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  color: var(--primary2);
-  text-transform: uppercase;
+/* ── 雷达卡头部：评分（左）| 分割线 | 标题+称号（右）── */
+.card-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
   width: 100%;
-  text-align: center;
-  word-break: break-word;
+}
+.hero-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 2px;
 }
 .export-score {
-  font-size: 52px;
-  font-weight: 800;
+  font-size: 60px;
+  font-weight: 900;
   color: var(--accent);
   line-height: 1;
-  letter-spacing: -2px;
+  letter-spacing: -3px;
 }
-.export-score-label { font-size: 11px; color: var(--muted); letter-spacing: 1px; margin-top: -4px; }
+.export-score-label { font-size: 10px; color: var(--muted); letter-spacing: 1.2px; }
+.hero-divider {
+  width: 1px;
+  height: 64px;
+  background: var(--border);
+  flex-shrink: 0;
+  transition: background .3s;
+}
+.hero-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.export-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  color: var(--primary2);
+  word-break: break-word;
+}
 .player-title {
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 800;
   color: var(--accent);
-  text-align: center;
-  letter-spacing: 1px;
+  letter-spacing: 0.5px;
   line-height: 1.2;
-  margin: 2px 0 4px;
   transition: color .3s;
+  word-break: break-word;
 }
 .chart-wrap { width: 100%; }
 
@@ -501,10 +525,17 @@ input[type=file] { display: none; }
 
       <!-- 左：雷达图 -->
       <div class="radar-card" id="radar-card">
-        <span class="export-title">🏸 实力战报</span>
-        <div class="player-title" id="player-title"></div>
-        <span class="export-score" id="export-score">—</span>
-        <span class="export-score-label">综合评分</span>
+        <div class="card-hero">
+          <div class="hero-score">
+            <span class="export-score" id="export-score">—</span>
+            <span class="export-score-label">综合评分</span>
+          </div>
+          <div class="hero-divider"></div>
+          <div class="hero-identity">
+            <span class="export-title">🏸 实力战报</span>
+            <div class="player-title" id="player-title"></div>
+          </div>
+        </div>
         <div class="chart-wrap">
           <canvas id="radar-chart"></canvas>
         </div>
@@ -901,152 +932,106 @@ function drawRadar(labels, values) {
 }
 
 // ════════════════════════════════════════════
-// 保存战绩图
+// 保存战绩图（2× 高清）
+// 逻辑坐标 500×H，物理像素 1000×2H，清晰无锯齿
 // ════════════════════════════════════════════
 function saveChart() {
-  const chartCanvas   = document.getElementById('radar-chart');
-  const score         = document.getElementById('export-score').textContent;
-  const playerTitle   = document.getElementById('player-title').textContent;
-  const theme         = THEMES[currentThemeKey];
+  const chartCanvas = document.getElementById('radar-chart');
+  const score       = document.getElementById('export-score').textContent;
+  const playerTitle = document.getElementById('player-title').textContent;
+  const theme       = THEMES[currentThemeKey];
 
-  // 收集维度数据
-  const dimEntries = [];
-  document.querySelectorAll('.dim-item').forEach(el => {
-    const spans = el.querySelectorAll('.dim-label span');
-    if (spans.length === 2)
-      dimEntries.push({ label: spans[0].textContent.trim(), val: parseInt(spans[1].textContent) || 0 });
-  });
+  const SCALE      = 2;    // 高清倍率
+  const PAD        = 36;   // 逻辑像素内边距
+  const LW         = 500;  // 逻辑宽度
+  const HERO_H     = 80;   // 头部区域高度
+  const RADAR_SIZE = LW - PAD * 2;  // 雷达图撑满水平空间
 
-  const PAD        = 36;
-  const W          = 500;
-  const RADAR_SIZE = 270;
-  const BAR_H      = 36;
-  const LABEL_W    = 78;
-  const NUM_W      = 28;
-  const BAR_W      = W - PAD * 2 - LABEL_W - NUM_W - 10;
-  const BAR_TRACK  = 7;
-
-  // 动态计算画布高度
-  const H = PAD                    // 顶部边距
-    + 3 + 10                       // 装饰线 + 间距
-    + 18                           // 标题行高
-    + 10                           // 间距
-    + 26                           // 选手 title
-    + 10                           // 间距
-    + 56                           // 评分大字
-    + 18                           // 评分副标签
-    + 12                           // 间距
-    + RADAR_SIZE                   // 雷达图
-    + 14                           // 间距
-    + 1                            // 分隔线
-    + 16                           // 间距
-    + dimEntries.length * BAR_H    // 维度条形
-    + 24                           // 底部水印
-    + PAD;                         // 底部边距
+  // 动态高度：装饰线 + 头部 + 雷达图 + 水印
+  const LH = PAD + 3 + 14          // 顶部线
+           + HERO_H + 16            // 头部行
+           + RADAR_SIZE + 16        // 雷达图
+           + 1 + 20                 // 分隔线 + 水印
+           + PAD;
 
   const out = document.createElement('canvas');
-  out.width  = W;
-  out.height = H;
+  out.width  = LW   * SCALE;
+  out.height = LH   * SCALE;
   const ctx  = out.getContext('2d');
+  ctx.scale(SCALE, SCALE);
+
+  const FONT = "'PingFang SC','Microsoft YaHei',Arial";
 
   // ── 背景 ──
   ctx.fillStyle = theme.exportBg;
-  if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(0, 0, W, H, 18); ctx.fill(); }
-  else ctx.fillRect(0, 0, W, H);
+  if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(0, 0, LW, LH, 18 / SCALE); ctx.fill(); }
+  else ctx.fillRect(0, 0, LW, LH);
 
   let y = PAD;
 
-  // ── 顶部装饰线 ──
-  const grad = ctx.createLinearGradient(PAD, 0, W - PAD, 0);
+  // ── 顶部彩色装饰线 ──
+  const grad = ctx.createLinearGradient(PAD, 0, LW - PAD, 0);
   grad.addColorStop(0, theme.vars['--primary']);
   grad.addColorStop(1, theme.vars['--accent']);
   ctx.fillStyle = grad;
-  ctx.fillRect(PAD, y, W - PAD * 2, 3);
-  y += 13;
+  ctx.fillRect(PAD, y, LW - PAD * 2, 3);
+  y += 17;
 
-  // ── 标题 ──
-  ctx.fillStyle  = theme.vars['--primary2'];
-  ctx.font       = "bold 12px 'PingFang SC','Microsoft YaHei',Arial";
-  ctx.textAlign  = 'center';
-  ctx.fillText('🏸 实力战报', W / 2, y + 12);
-  y += 22;
+  // ── 头部：评分（左）| 分割线 | 标题+称号（右）──
+  const DIVX    = PAD + 96;          // 分割线 x
+  const DIV_H   = 60;
+  const LBLOCK  = DIVX - PAD;        // 左侧可用宽
+  const RSTART  = DIVX + 16;         // 右侧文字起始 x
 
-  // ── 选手 title ──
+  // 评分数字
+  ctx.textAlign = 'center';
   ctx.fillStyle = theme.vars['--accent'];
-  ctx.font      = "bold 20px 'PingFang SC','Microsoft YaHei',Arial";
-  ctx.fillText(playerTitle, W / 2, y + 20);
-  y += 30;
+  ctx.font      = `bold 56px Arial`;
+  ctx.fillText(score, PAD + LBLOCK / 2, y + 46);
 
-  // ── 综合评分 ──
-  ctx.fillStyle = theme.vars['--accent'];
-  ctx.font      = 'bold 56px Arial';
-  ctx.fillText(score, W / 2, y + 52);
-  y += 58;
-
+  // 综合评分标签
   ctx.fillStyle = theme.vars['--muted'];
-  ctx.font      = "12px 'PingFang SC','Microsoft YaHei',Arial";
-  ctx.fillText('综合评分 / 100', W / 2, y);
-  y += 16;
+  ctx.font      = `10px ${FONT}`;
+  ctx.fillText('综合评分', PAD + LBLOCK / 2, y + 60);
+
+  // 分割线
+  ctx.strokeStyle = theme.vars['--border'];
+  ctx.lineWidth   = 1;
+  ctx.beginPath();
+  ctx.moveTo(DIVX, y + (HERO_H - DIV_H) / 2);
+  ctx.lineTo(DIVX, y + (HERO_H + DIV_H) / 2);
+  ctx.stroke();
+
+  // 实力战报（小标题）
+  ctx.textAlign = 'left';
+  ctx.fillStyle = theme.vars['--primary2'];
+  ctx.font      = `bold 13px ${FONT}`;
+  ctx.fillText('🏸 实力战报', RSTART, y + 20);
+
+  // 选手称号
+  ctx.fillStyle = theme.vars['--accent'];
+  ctx.font      = `bold 22px ${FONT}`;
+  ctx.fillText(playerTitle, RSTART, y + 52);
+
+  y += HERO_H + 16;
 
   // ── 雷达图 ──
-  const chartX = (W - RADAR_SIZE) / 2;
-  ctx.drawImage(chartCanvas, chartX, y, RADAR_SIZE, RADAR_SIZE);
+  ctx.drawImage(chartCanvas, PAD, y, RADAR_SIZE, RADAR_SIZE);
   y += RADAR_SIZE + 14;
 
   // ── 分隔线 ──
   ctx.strokeStyle = theme.vars['--border'];
-  ctx.lineWidth   = 1;
+  ctx.lineWidth   = 0.5;
   ctx.beginPath();
-  ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y);
+  ctx.moveTo(PAD, y); ctx.lineTo(LW - PAD, y);
   ctx.stroke();
-  y += 16;
-
-  // ── 维度条形（含可视化进度条）──
-  dimEntries.forEach(({ label, val }) => {
-    const midY      = y + BAR_H / 2;
-    const trackX    = PAD + LABEL_W;
-    const trackY    = midY - BAR_TRACK / 2;
-    const fillW     = Math.max(4, (val / 100) * BAR_W);
-
-    // 标签
-    ctx.textAlign   = 'left';
-    ctx.fillStyle   = theme.vars['--muted'];
-    ctx.font        = "11px 'PingFang SC','Microsoft YaHei',Arial";
-    ctx.fillText(label, PAD, midY + 4);
-
-    // 背景轨道
-    ctx.fillStyle   = theme.vars['--border'];
-    if (ctx.roundRect) {
-      ctx.beginPath(); ctx.roundRect(trackX, trackY, BAR_W, BAR_TRACK, 4); ctx.fill();
-    } else {
-      ctx.fillRect(trackX, trackY, BAR_W, BAR_TRACK);
-    }
-
-    // 填充色（渐变）
-    const fillGrad  = ctx.createLinearGradient(trackX, 0, trackX + fillW, 0);
-    fillGrad.addColorStop(0, theme.vars['--primary']);
-    fillGrad.addColorStop(1, theme.vars['--accent']);
-    ctx.fillStyle   = fillGrad;
-    if (ctx.roundRect) {
-      ctx.beginPath(); ctx.roundRect(trackX, trackY, fillW, BAR_TRACK, 4); ctx.fill();
-    } else {
-      ctx.fillRect(trackX, trackY, fillW, BAR_TRACK);
-    }
-
-    // 数值
-    ctx.textAlign   = 'right';
-    ctx.fillStyle   = theme.vars['--primary2'];
-    ctx.font        = 'bold 12px Arial';
-    ctx.fillText(String(val), W - PAD, midY + 4);
-
-    y += BAR_H;
-  });
+  y += 12;
 
   // ── 底部水印 ──
-  ctx.textAlign  = 'center';
-  ctx.fillStyle  = theme.vars['--border'];
-  ctx.font       = "9px 'PingFang SC','Microsoft YaHei',Arial";
-  ctx.fillText('🏸  Badminton AI · Powered by YOLOv8 + LLM', W / 2, y + 16);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = theme.vars['--muted'];
+  ctx.font      = `9px ${FONT}`;
+  ctx.fillText('🏸  Badminton AI · Powered by YOLOv8 + LLM', LW / 2, y + 10);
 
   // ── 下载 ──
   const link    = document.createElement('a');
