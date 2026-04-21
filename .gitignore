@@ -45,7 +45,7 @@ wheels/
 .DS_Store
 Thumbs.db
 
-# LLM 配置（不入库）
+# LLM config (excluded from repo)
 .env
 
 

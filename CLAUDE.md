@@ -54,12 +54,12 @@ uv run badminton-analysis   # starts uvicorn on :8000 with --reload
 ## Six Evaluation Dimensions
 
 Returned by LLM as `dimensions` dict (scores 0-100):
-- `arm_power` — 手臂爆发力
-- `footwork` — 步法灵活度
-- `core_stability` — 躯干稳定性
-- `strike_precision` — 击球精准度
-- `coordination` — 身体协调性
-- `consistency` — 动作一致性
+- `arm_power` — Arm Power
+- `footwork` — Footwork Agility
+- `core_stability` — Core Stability
+- `strike_precision` — Strike Precision
+- `coordination` — Body Coordination
+- `consistency` — Motion Consistency
 
 ## Angle Metrics Extracted
 
@@ -76,5 +76,5 @@ Manual testing workflow:
 2. Upload a badminton video
 3. Confirm progress polling works (0% → 70% → 100%)
 4. Confirm radar chart renders with all 6 dimensions
-5. Confirm "保存战绩图" downloads a PNG
+5. Confirm "📸 Save Card" downloads a PNG
 6. Change `.env` model/URL and re-test

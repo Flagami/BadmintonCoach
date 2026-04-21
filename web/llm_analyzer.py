@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 try:
     from openai import AsyncOpenAI
 except ImportError as e:
-    raise RuntimeError("需要安装 openai SDK：pip install openai") from e
+    raise RuntimeError("openai SDK required: pip install openai") from e
 
 load_dotenv()
 
@@ -66,7 +66,7 @@ def _get_client() -> AsyncOpenAI:
     base_url = os.getenv("LLM_BASE_URL", "https://api.openai.com/v1")
     if not api_key:
         raise ValueError(
-            "未配置 LLM_API_KEY，请复制 .env 为 .env 并填写 API 密钥"
+            "LLM_API_KEY not configured — copy .env.example to .env and set your API key"
         )
     return AsyncOpenAI(api_key=api_key, base_url=base_url)
 
@@ -186,7 +186,7 @@ def _parse_response(text: str) -> dict:
         match = re.search(r"\{[\s\S]+\}", text)
         if match:
             return json.loads(match.group())
-        raise ValueError(f"LLM 返回内容无法解析为 JSON：{text[:300]}")
+        raise ValueError(f"LLM response is not valid JSON: {text[:300]}")
 
 
 async def analyze(pose_stats: dict) -> dict:

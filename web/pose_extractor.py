@@ -15,7 +15,7 @@ import statistics
 try:
     from ultralytics import YOLO
 except ImportError as e:
-    raise RuntimeError("需要安装 ultralytics：pip install ultralytics") from e
+    raise RuntimeError("ultralytics required: pip install ultralytics") from e
 
 # COCO 17 keypoint indices
 KP = {

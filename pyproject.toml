@@ -1,22 +1,22 @@
 [project]
 name = "badminton-analysis"
 version = "0.1.0"
-description = "羽毛球动作智能分析系统 — YOLOv8 骨骼提取 + LLM 六维评分"
+description = "Badminton Motion Intelligent Analysis System — YOLOv8 skeleton extraction + LLM 6D scoring"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    # 视觉推理
+    # Vision inference
     "ultralytics>=8.0.0",
     "opencv-python>=4.8.0,<4.12.0",
     "numpy>=1.26.0,<2.0.0",
     "torch>=2.0.0",
     "torchvision>=0.15.0",
-    # Web 服务
+    # Web service
     "fastapi>=0.109.0",
     "uvicorn[standard]>=0.27.0",
     "python-multipart>=0.0.6",
     "aiofiles>=23.2.1",
-    # LLM 接入
+    # LLM integration
     "openai>=1.0.0",
     "python-dotenv>=1.0.0",
     "lap>=0.5.13",
@@ -33,7 +33,7 @@ build-backend = "hatchling.build"
 packages = ["web"]
 
 [tool.uv]
-# GPU 版 PyTorch：取消下面两段注释，并注释掉 [project.dependencies] 中的 torch/torchvision
+# GPU PyTorch: uncomment the two blocks below and comment out torch/torchvision in [project.dependencies]
 # [[tool.uv.index]]
 # name = "pytorch-cu124"
 # url = "https://download.pytorch.org/whl/cu124"

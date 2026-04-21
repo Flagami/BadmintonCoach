@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>羽毛球动作智能分析</title>
+<title>Badminton AI Analyzer</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -311,7 +311,7 @@ input[type=file] { display: none; }
 }
 
 /* ═══════════════════════════════════════
-   RADAR CARD（左）
+   RADAR CARD (left column)
 ═══════════════════════════════════════ */
 .radar-card {
   background: var(--surface);
@@ -393,8 +393,8 @@ input[type=file] { display: none; }
 .actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 4px; }
 
 /* ═══════════════════════════════════════
-   ANALYSIS CARD（右）
-   overflow: visible — 不再裁剪内容
+   ANALYSIS CARD (right column)
+   overflow: visible — content must not be clipped
 ═══════════════════════════════════════ */
 .analysis-card {
   background: var(--surface);
@@ -548,7 +548,7 @@ input[type=file] { display: none; }
   <section class="result-section" id="result-section">
     <div class="result-grid">
 
-      <!-- 左：雷达图 -->
+      <!-- Left: radar card -->
       <div class="radar-card" id="radar-card">
         <div class="card-hero">
           <div class="hero-score">
@@ -571,7 +571,7 @@ input[type=file] { display: none; }
         </div>
       </div>
 
-      <!-- 右：文字分析 -->
+      <!-- Right: coach analysis -->
       <div class="analysis-card">
         <span class="card-title" id="coach-title">Coach Review</span>
         <p class="summary-text" id="summary-text"></p>
@@ -848,11 +848,11 @@ async function startAnalyze() {
     const res = await fetch('/api/analyze', { method: 'POST', body: form });
     if (!res.ok) {
       const err = await res.json().catch(() => ({ detail: res.statusText }));
-      throw new Error(err.detail || '上传失败');
+      throw new Error(err.detail || 'Upload failed');
     }
     taskId = (await res.json()).task_id;
   } catch (err) {
-    showError('上传失败：' + err.message);
+    showError('Upload failed: ' + err.message);
     return;
   }
 
@@ -862,14 +862,14 @@ async function startAnalyze() {
 async function pollStatus(taskId) {
   try {
     const data = await fetch(`/api/status/${taskId}`).then(r => r.json());
-    updateProgress(data.progress || 0, data.message || '处理中...');
+    updateProgress(data.progress || 0, data.message || 'Processing...');
     if (data.status === 'done') {
       clearInterval(pollTimer);
-      updateProgress(100, '分析完成！');
+      updateProgress(100, 'Analysis complete!');
       setTimeout(() => renderResult(data.result), 400);
     } else if (data.status === 'error') {
       clearInterval(pollTimer);
-      showError(data.message || '处理出错，请重试');
+      showError(data.message || 'Processing error, please retry');
     }
   } catch (_) { /* network blip — ignore */ }
 }
@@ -992,7 +992,7 @@ function drawRadar(labels, values) {
     data: {
       labels,
       datasets: [{
-        label: '技术评分',
+        label: 'Score',
         data: values,
         backgroundColor:      t.fill,
         borderColor:          t.border,
