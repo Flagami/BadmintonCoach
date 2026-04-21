@@ -431,15 +431,15 @@ input[type=file] { display: none; }
     </div>
     <div class="theme-picker">
       <span class="theme-label">主题</span>
-      <button class="theme-btn active" data-theme="indigo" title="靛蓝深空"></button>
+      <button class="theme-btn active" data-theme="moonwhite" title="月白 · 清冷极简"></button>
+      <button class="theme-btn" data-theme="dawn"      title="晨曦 · 暖阳活力"></button>
+      <button class="theme-btn" data-theme="jade"      title="翡翠 · 自然清境"></button>
+      <span class="theme-sep"></span>
+      <button class="theme-btn" data-theme="indigo" title="靛蓝深空"></button>
       <button class="theme-btn" data-theme="aurora"  title="极光绿野"></button>
       <button class="theme-btn" data-theme="cyber"   title="赛博朋克"></button>
       <button class="theme-btn" data-theme="sunset"  title="日暮橙焰"></button>
       <button class="theme-btn" data-theme="ocean"   title="深海蓝境"></button>
-      <span class="theme-sep"></span>
-      <button class="theme-btn" data-theme="moonwhite" title="月白 · 清冷极简"></button>
-      <button class="theme-btn" data-theme="dawn"      title="晨曦 · 暖阳活力"></button>
-      <button class="theme-btn" data-theme="jade"      title="翡翠 · 自然清境"></button>
     </div>
   </div>
 </header>
@@ -623,7 +623,7 @@ const THEMES = {
   },
 };
 
-let currentThemeKey = 'indigo';
+let currentThemeKey = 'moonwhite';
 
 function applyTheme(key) {
   const theme = THEMES[key];
@@ -978,7 +978,8 @@ function resetPage() {
   if (radarChart) { radarChart.destroy(); radarChart = null; }
 }
 
-// 初始化
+// 初始化：应用默认主题（CSS :root 硬编码的是暗色，需主动覆盖为亮色）
+applyTheme('moonwhite');
 document.getElementById('upload-section').classList.add('show');
 </script>
 </body>
