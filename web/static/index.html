@@ -191,12 +191,13 @@ main {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 32px;
-  display: flex;
+  display: none;
   flex-direction: column;
   align-items: center;
   gap: 20px;
   transition: background .3s, border-color .3s;
 }
+.upload-card.show { display: flex; }
 .drop-zone {
   width: 100%;
   border: 2px dashed var(--border);
@@ -1152,7 +1153,7 @@ function saveChart() {
 // ════════════════════════════════════════════
 function show(id) { document.getElementById(id).classList.add('show'); }
 function hide(id) { document.getElementById(id).classList.remove('show'); }
-function hideAll() { ['progress-card','error-card','result-section'].forEach(hide); }
+function hideAll() { ['upload-section','progress-card','error-card','result-section'].forEach(hide); }
 
 function showError(msg) {
   hide('progress-card');
@@ -1169,6 +1170,7 @@ function resetPage() {
   document.getElementById('file-chosen').style.display = 'none';
   document.getElementById('analyze-btn').disabled = true;
   if (radarChart) { radarChart.destroy(); radarChart = null; }
+  show('upload-section');
 }
 
 // ════════════════════════════════════════════
