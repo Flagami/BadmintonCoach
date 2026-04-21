@@ -323,6 +323,16 @@ input[type=file] { display: none; }
   letter-spacing: -2px;
 }
 .export-score-label { font-size: 11px; color: var(--muted); letter-spacing: 1px; margin-top: -4px; }
+.player-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--accent);
+  text-align: center;
+  letter-spacing: 1px;
+  line-height: 1.2;
+  margin: 2px 0 4px;
+  transition: color .3s;
+}
 .chart-wrap { width: 100%; }
 
 /* ── 维度小条 ── */
@@ -491,7 +501,8 @@ input[type=file] { display: none; }
 
       <!-- 左：雷达图 -->
       <div class="radar-card" id="radar-card">
-        <span class="export-title">Badminton · AI Analysis</span>
+        <span class="export-title">🏸 实力战报</span>
+        <div class="player-title" id="player-title"></div>
         <span class="export-score" id="export-score">—</span>
         <span class="export-score-label">综合评分</span>
         <div class="chart-wrap">
@@ -749,6 +760,38 @@ function updateProgress(pct, msg) {
 }
 
 // ════════════════════════════════════════════
+// 根据六维评分生成选手 title
+// ════════════════════════════════════════════
+function getPlayerTitle(dims) {
+  const ap = dims.arm_power        ?? 0;
+  const fw = dims.footwork         ?? 0;
+  const cs = dims.core_stability   ?? 0;
+  const sp = dims.strike_precision ?? 0;
+  const co = dims.coordination     ?? 0;
+  const cn = dims.consistency      ?? 0;
+  const vals   = [ap, fw, cs, sp, co, cn];
+  const avg    = vals.reduce((s, v) => s + v, 0) / vals.length;
+  const spread = Math.max(...vals) - Math.min(...vals);
+
+  if (ap >= 80 && cn >= 72) return '🔥 暴力美学家';
+  if (fw >= 80 && co >= 75) return '👻 鬼步舞王';
+  if (sp >= 80 && cs >= 75) return '🎯 神准铁壁';
+  if (co >= 80 && fw >= 75) return '🌊 行云流水';
+  if (ap >= 80 && sp >= 75) return '💥 精准爆破手';
+  if (cs >= 80 && cn >= 75) return '⚓ 定海神针';
+  if (avg >= 78 && spread < 18) return '👑 全能王者';
+  if (avg >= 68 && spread < 15) return '⚡ 全能之辈';
+  if (ap >= 78) return '💪 力量狂人';
+  if (fw >= 78) return '🐆 飞毛腿';
+  if (sp >= 78) return '🏹 神射手';
+  if (cs >= 78) return '🗿 泰山磐石';
+  if (co >= 78) return '🐍 灵蛇身法';
+  if (cn >= 78) return '🤖 铁人运动员';
+  if (avg >= 60) return '🛡️ 实力稳健';
+  return '🌟 羽林新星';
+}
+
+// ════════════════════════════════════════════
 // 渲染结果
 // ════════════════════════════════════════════
 function renderResult(result) {
@@ -759,6 +802,7 @@ function renderResult(result) {
   const dims  = result.dimensions ?? {};
 
   document.getElementById('export-score').textContent = score;
+  document.getElementById('player-title').textContent = getPlayerTitle(dims);
 
   const labels = Object.values(DIM_META).map(m => m.zh);
   const values = Object.keys(DIM_META).map(k => dims[k] ?? 0);
@@ -858,16 +902,48 @@ function drawRadar(labels, values) {
 
 // ════════════════════════════════════════════
 // 保存战绩图
-// 画布：500 × 600，四周留 40px 安全边距
 // ════════════════════════════════════════════
 function saveChart() {
-  const chartCanvas = document.getElementById('radar-chart');
-  const score       = document.getElementById('export-score').textContent;
-  const theme       = THEMES[currentThemeKey];
+  const chartCanvas   = document.getElementById('radar-chart');
+  const score         = document.getElementById('export-score').textContent;
+  const playerTitle   = document.getElementById('player-title').textContent;
+  const theme         = THEMES[currentThemeKey];
 
-  const PAD = 44;          // 四周内边距
-  const W   = 500;
-  const H   = 620;
+  // 收集维度数据
+  const dimEntries = [];
+  document.querySelectorAll('.dim-item').forEach(el => {
+    const spans = el.querySelectorAll('.dim-label span');
+    if (spans.length === 2)
+      dimEntries.push({ label: spans[0].textContent.trim(), val: parseInt(spans[1].textContent) || 0 });
+  });
+
+  const PAD        = 36;
+  const W          = 500;
+  const RADAR_SIZE = 270;
+  const BAR_H      = 36;
+  const LABEL_W    = 78;
+  const NUM_W      = 28;
+  const BAR_W      = W - PAD * 2 - LABEL_W - NUM_W - 10;
+  const BAR_TRACK  = 7;
+
+  // 动态计算画布高度
+  const H = PAD                    // 顶部边距
+    + 3 + 10                       // 装饰线 + 间距
+    + 18                           // 标题行高
+    + 10                           // 间距
+    + 26                           // 选手 title
+    + 10                           // 间距
+    + 56                           // 评分大字
+    + 18                           // 评分副标签
+    + 12                           // 间距
+    + RADAR_SIZE                   // 雷达图
+    + 14                           // 间距
+    + 1                            // 分隔线
+    + 16                           // 间距
+    + dimEntries.length * BAR_H    // 维度条形
+    + 24                           // 底部水印
+    + PAD;                         // 底部边距
+
   const out = document.createElement('canvas');
   out.width  = W;
   out.height = H;
@@ -875,82 +951,107 @@ function saveChart() {
 
   // ── 背景 ──
   ctx.fillStyle = theme.exportBg;
-  if (ctx.roundRect) {
-    ctx.roundRect(0, 0, W, H, 18); ctx.fill();
-  } else {
-    ctx.fillRect(0, 0, W, H);
-  }
+  if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(0, 0, W, H, 18); ctx.fill(); }
+  else ctx.fillRect(0, 0, W, H);
+
+  let y = PAD;
 
   // ── 顶部装饰线 ──
   const grad = ctx.createLinearGradient(PAD, 0, W - PAD, 0);
   grad.addColorStop(0, theme.vars['--primary']);
   grad.addColorStop(1, theme.vars['--accent']);
   ctx.fillStyle = grad;
-  ctx.fillRect(PAD, PAD - 8, W - PAD * 2, 3);
+  ctx.fillRect(PAD, y, W - PAD * 2, 3);
+  y += 13;
 
   // ── 标题 ──
-  ctx.fillStyle = theme.vars['--primary2'];
-  ctx.font = 'bold 11px Arial';
-  ctx.textAlign = 'center';
-  ctx.fillText('BADMINTON · AI ANALYSIS', W / 2, PAD + 18);
+  ctx.fillStyle  = theme.vars['--primary2'];
+  ctx.font       = "bold 12px 'PingFang SC','Microsoft YaHei',Arial";
+  ctx.textAlign  = 'center';
+  ctx.fillText('🏸 实力战报', W / 2, y + 12);
+  y += 22;
+
+  // ── 选手 title ──
+  ctx.fillStyle = theme.vars['--accent'];
+  ctx.font      = "bold 20px 'PingFang SC','Microsoft YaHei',Arial";
+  ctx.fillText(playerTitle, W / 2, y + 20);
+  y += 30;
 
   // ── 综合评分 ──
   ctx.fillStyle = theme.vars['--accent'];
-  ctx.font = 'bold 64px Arial';
-  ctx.fillText(score, W / 2, PAD + 92);
+  ctx.font      = 'bold 56px Arial';
+  ctx.fillText(score, W / 2, y + 52);
+  y += 58;
 
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '12px Arial';
-  ctx.fillText('综合评分 / 100', W / 2, PAD + 116);
+  ctx.fillStyle = theme.vars['--muted'];
+  ctx.font      = "12px 'PingFang SC','Microsoft YaHei',Arial";
+  ctx.fillText('综合评分 / 100', W / 2, y);
+  y += 16;
 
   // ── 雷达图 ──
-  const chartSize = W - PAD * 2;   // 412px，充分撑满
-  const chartY    = PAD + 132;
-  ctx.drawImage(chartCanvas, PAD, chartY, chartSize, chartSize);
+  const chartX = (W - RADAR_SIZE) / 2;
+  ctx.drawImage(chartCanvas, chartX, y, RADAR_SIZE, RADAR_SIZE);
+  y += RADAR_SIZE + 14;
 
   // ── 分隔线 ──
-  const sepY = chartY + chartSize + 18;
   ctx.strokeStyle = theme.vars['--border'];
-  ctx.lineWidth = 1;
+  ctx.lineWidth   = 1;
   ctx.beginPath();
-  ctx.moveTo(PAD, sepY); ctx.lineTo(W - PAD, sepY);
+  ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y);
   ctx.stroke();
+  y += 16;
 
-  // ── 维度数据（2列3行）──
-  const dims = {};
-  document.querySelectorAll('.dim-item').forEach(el => {
-    const spans = el.querySelectorAll('.dim-label span');
-    if (spans.length === 2) dims[spans[0].textContent.trim()] = parseInt(spans[1].textContent);
+  // ── 维度条形（含可视化进度条）──
+  dimEntries.forEach(({ label, val }) => {
+    const midY      = y + BAR_H / 2;
+    const trackX    = PAD + LABEL_W;
+    const trackY    = midY - BAR_TRACK / 2;
+    const fillW     = Math.max(4, (val / 100) * BAR_W);
+
+    // 标签
+    ctx.textAlign   = 'left';
+    ctx.fillStyle   = theme.vars['--muted'];
+    ctx.font        = "11px 'PingFang SC','Microsoft YaHei',Arial";
+    ctx.fillText(label, PAD, midY + 4);
+
+    // 背景轨道
+    ctx.fillStyle   = theme.vars['--border'];
+    if (ctx.roundRect) {
+      ctx.beginPath(); ctx.roundRect(trackX, trackY, BAR_W, BAR_TRACK, 4); ctx.fill();
+    } else {
+      ctx.fillRect(trackX, trackY, BAR_W, BAR_TRACK);
+    }
+
+    // 填充色（渐变）
+    const fillGrad  = ctx.createLinearGradient(trackX, 0, trackX + fillW, 0);
+    fillGrad.addColorStop(0, theme.vars['--primary']);
+    fillGrad.addColorStop(1, theme.vars['--accent']);
+    ctx.fillStyle   = fillGrad;
+    if (ctx.roundRect) {
+      ctx.beginPath(); ctx.roundRect(trackX, trackY, fillW, BAR_TRACK, 4); ctx.fill();
+    } else {
+      ctx.fillRect(trackX, trackY, fillW, BAR_TRACK);
+    }
+
+    // 数值
+    ctx.textAlign   = 'right';
+    ctx.fillStyle   = theme.vars['--primary2'];
+    ctx.font        = 'bold 12px Arial';
+    ctx.fillText(String(val), W - PAD, midY + 4);
+
+    y += BAR_H;
   });
-  const dimEntries = Object.entries(dims);
-  const cols   = 3;
-  const colW   = (W - PAD * 2) / cols;
-  const rowH   = 34;
-  const dimStartY = sepY + 22;
 
-  ctx.textAlign = 'center';
-  dimEntries.forEach(([label, val], i) => {
-    const col = i % cols;
-    const row = Math.floor(i / cols);
-    const x   = PAD + colW * col + colW / 2;
-    const y   = dimStartY + row * rowH;
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '10px Arial';
-    ctx.fillText(label, x, y);
-    ctx.fillStyle = theme.vars['--primary2'];
-    ctx.font = 'bold 13px Arial';
-    ctx.fillText(String(val), x, y + 16);
-  });
-
-  // ── 底部版权 ──
-  ctx.fillStyle = theme.vars['--border'];
-  ctx.font = '9px Arial';
-  ctx.fillText('🏸  Badminton AI · Powered by YOLOv8 + LLM', W / 2, H - 18);
+  // ── 底部水印 ──
+  ctx.textAlign  = 'center';
+  ctx.fillStyle  = theme.vars['--border'];
+  ctx.font       = "9px 'PingFang SC','Microsoft YaHei',Arial";
+  ctx.fillText('🏸  Badminton AI · Powered by YOLOv8 + LLM', W / 2, y + 16);
 
   // ── 下载 ──
-  const link     = document.createElement('a');
-  link.download  = `badminton-${score}pts-${currentThemeKey}.png`;
-  link.href      = out.toDataURL('image/png');
+  const link    = document.createElement('a');
+  link.download = `badminton-${score}pts-${currentThemeKey}.png`;
+  link.href     = out.toDataURL('image/png');
   link.click();
 }
 

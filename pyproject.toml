@@ -19,6 +19,7 @@ dependencies = [
     # LLM 接入
     "openai>=1.0.0",
     "python-dotenv>=1.0.0",
+    "lap>=0.5.13",
 ]
 
 [project.scripts]
