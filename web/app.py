@@ -5,6 +5,7 @@ FastAPI backend providing video upload, processing progress queries, and analysi
 """
 
 import asyncio
+import logging
 import os
 import tempfile
 import uuid
@@ -94,7 +95,7 @@ async def _run_analysis(task_id: str, video_path: str):
             tasks[task_id]["message"] = msg
 
         # Phase 1: skeleton extraction (run in thread pool to avoid blocking the event loop)
-        loop = asyncio.get_event_loop()
+        loop = asyncio.get_running_loop()
         pose_stats = await loop.run_in_executor(
             _executor,
             lambda: pose_extractor.process_video(
@@ -137,6 +138,11 @@ async def _run_analysis(task_id: str, video_path: str):
 def main():
     """Entry point for `uv run badminton-analysis`."""
     import uvicorn
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s  %(levelname)-8s  %(name)s  %(message)s",
+        datefmt="%H:%M:%S",
+    )
     uvicorn.run("web.app:app", host="0.0.0.0", port=8000, reload=True)
 
 

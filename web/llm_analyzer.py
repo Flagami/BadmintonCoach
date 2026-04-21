@@ -7,9 +7,12 @@ structured analysis result. Supports any OpenAI-compatible API (configured via .
 
 import os
 import json
+import logging
 import re
 from typing import Optional
 from dotenv import load_dotenv
+
+logger = logging.getLogger("llm_analyzer")
 
 try:
     from openai import AsyncOpenAI
@@ -68,7 +71,7 @@ def _get_client() -> AsyncOpenAI:
         raise ValueError(
             "LLM_API_KEY not configured — copy .env.example to .env and set your API key"
         )
-    return AsyncOpenAI(api_key=api_key, base_url=base_url)
+    return AsyncOpenAI(api_key=api_key, base_url=base_url, timeout=90.0)
 
 
 def _build_prompt(pose_stats: dict) -> str:
@@ -145,10 +148,15 @@ def _build_prompt(pose_stats: dict) -> str:
             )
             label_str = f"[{label}] " if label else ""
             lines.append(
-                f"- 第 {kf['frame_id']} 帧（{ts}s）{label_str}: {ang_str or '无有效数据'}"
+                f"- 视频第 {ts}s 处 {label_str}: {ang_str or '无有效数据'}"
             )
 
     lines += [
+        "",
+        "[Output constraints — strictly enforced]",
+        "- Never mention frame numbers, frame IDs, or the word 'frame' in any field; users have no way to locate a frame.",
+        "- To reference a specific moment, use the timestamp in seconds only (e.g. 'around 12s into the video').",
+        "- Prefer describing movement patterns over single-snapshot observations whenever possible.",
         "",
         "请**只返回**以下 JSON，不要包含任何额外文字、markdown 代码块或解释：",
         "{",
@@ -208,6 +216,13 @@ async def analyze(pose_stats: dict) -> dict:
     model  = os.getenv("LLM_MODEL", "gpt-4o")
     prompt = _build_prompt(pose_stats)
 
+    logger.info("=" * 60)
+    logger.info("[LLM] Model: %s  |  Prompt length: %d chars", model, len(prompt))
+    logger.info("[LLM] ── PROMPT ──────────────────────────────────────────")
+    for line in prompt.splitlines():
+        logger.info("[LLM] %s", line)
+    logger.info("[LLM] ── END PROMPT ──────────────────────────────────────")
+
     # Prefer json_object response format (more reliable); fall back if unsupported
     try:
         response = await client.chat.completions.create(
@@ -216,7 +231,8 @@ async def analyze(pose_stats: dict) -> dict:
             response_format={"type": "json_object"},
             temperature=0.3,
         )
-    except Exception:
+    except Exception as e:
+        logger.warning("[LLM] json_object format failed (%s), retrying without it", e)
         response = await client.chat.completions.create(
             model=model,
             messages=[{"role": "user", "content": prompt}],
@@ -224,6 +240,18 @@ async def analyze(pose_stats: dict) -> dict:
         )
 
     raw    = response.choices[0].message.content or ""
+    usage  = response.usage
+    logger.info("[LLM] ── RESPONSE ─────────────────────────────────────────")
+    for line in raw.splitlines():
+        logger.info("[LLM] %s", line)
+    logger.info(
+        "[LLM] ── END RESPONSE  (tokens: prompt=%s completion=%s total=%s) ──",
+        usage.prompt_tokens if usage else "?",
+        usage.completion_tokens if usage else "?",
+        usage.total_tokens if usage else "?",
+    )
+    logger.info("=" * 60)
+
     result = _parse_response(raw)
 
     result.setdefault("overall_score", 60)
