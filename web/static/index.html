@@ -272,12 +272,14 @@ input[type=file] { display: none; }
 .result-section.show { display: flex; }
 
 /* align-items: start 防止等高拉伸导致文字截断 */
+/* min-width: 0 修复 Grid 子元素默认 min-width:auto 导致的溢出 */
 .result-grid {
   display: grid;
   grid-template-columns: 360px 1fr;
   gap: 24px;
   align-items: start;
 }
+.result-grid > * { min-width: 0; }
 @media (max-width: 740px) {
   .result-grid { grid-template-columns: 1fr; }
 }
@@ -299,9 +301,12 @@ input[type=file] { display: none; }
 .export-title {
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 2px;
+  letter-spacing: 1.5px;
   color: var(--primary2);
   text-transform: uppercase;
+  width: 100%;
+  text-align: center;
+  word-break: break-word;
 }
 .export-score {
   font-size: 52px;
@@ -340,6 +345,7 @@ input[type=file] { display: none; }
   flex-direction: column;
   gap: 22px;
   transition: background .3s, border-color .3s;
+  overflow-wrap: break-word;
   /* overflow: hidden 已移除，内容自然展开 */
 }
 .card-title {
