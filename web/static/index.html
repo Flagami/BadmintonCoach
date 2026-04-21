@@ -8,7 +8,7 @@
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-/* ── CSS 变量 / 主题基础 ── */
+/* ── CSS variables / theme base ── */
 :root {
   --bg:       #0f172a;
   --surface:  #1e293b;
@@ -98,7 +98,25 @@ header {
   letter-spacing: 0.2px;
 }
 
-/* ── 主题选择器 ── */
+/* ── Language toggle ── */
+.header-controls { display: flex; align-items: center; gap: 16px; }
+.lang-toggle { display: flex; gap: 3px; flex-shrink: 0; }
+.lang-btn {
+  padding: 3px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.4px;
+  transition: background .2s, border-color .2s, color .2s;
+}
+.lang-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.lang-btn:hover:not(.active) { color: var(--text); border-color: var(--text); }
+
+/* ── Theme picker ── */
 .theme-picker {
   display: flex;
   align-items: center;
@@ -123,13 +141,13 @@ header {
 }
 .theme-btn:hover { transform: scale(1.2); }
 .theme-btn.active { border-color: var(--text); transform: scale(1.15); }
-/* 暗色主题 */
+/* Dark themes */
 .theme-btn[data-theme="indigo"] { background: linear-gradient(135deg,#6366f1,#f59e0b); }
 .theme-btn[data-theme="aurora"] { background: linear-gradient(135deg,#10b981,#a78bfa); }
 .theme-btn[data-theme="cyber"]  { background: linear-gradient(135deg,#e91e8c,#00f5ff); }
 .theme-btn[data-theme="sunset"] { background: linear-gradient(135deg,#f97316,#fbbf24); }
 .theme-btn[data-theme="ocean"]  { background: linear-gradient(135deg,#0ea5e9,#6dd5fa); }
-/* 亮色主题 */
+/* Light themes */
 .theme-sep { width:1px; height:16px; background:var(--border); flex-shrink:0; border-radius:1px; margin:0 2px; }
 .theme-btn[data-theme="moonwhite"] { background: linear-gradient(135deg,#4f46e5,#c7d2fe); }
 .theme-btn[data-theme="dawn"]      { background: linear-gradient(135deg,#c2410c,#fed7aa); }
@@ -147,7 +165,7 @@ main {
   gap: 28px;
 }
 
-/* ── 页面大标题区（header 下方）── */
+/* ── Hero section (below header) ── */
 .hero {
   text-align: center;
   padding: 8px 0 4px;
@@ -278,8 +296,8 @@ input[type=file] { display: none; }
 .result-section { display: none; flex-direction: column; gap: 24px; }
 .result-section.show { display: flex; }
 
-/* align-items: start 防止等高拉伸导致文字截断 */
-/* min-width: 0 修复 Grid 子元素默认 min-width:auto 导致的溢出 */
+/* align-items: start — prevents equal-height stretching that truncates text */
+/* min-width: 0 — fixes grid child overflow caused by default min-width:auto */
 .result-grid {
   display: grid;
   grid-template-columns: 360px 1fr;
@@ -305,7 +323,7 @@ input[type=file] { display: none; }
   gap: 16px;
   transition: background .3s, border-color .3s;
 }
-/* ── 雷达卡头部：评分（左）| 分割线 | 标题+称号（右）── */
+/* ── Radar card header: score (left) | divider | title+nickname (right) ── */
 .card-hero {
   display: flex;
   align-items: center;
@@ -359,7 +377,7 @@ input[type=file] { display: none; }
 }
 .chart-wrap { width: 100%; }
 
-/* ── 维度小条 ── */
+/* ── Dimension bars ── */
 .dim-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
 .dim-item { display: flex; flex-direction: column; gap: 4px; }
 .dim-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
@@ -387,7 +405,7 @@ input[type=file] { display: none; }
   gap: 22px;
   transition: background .3s, border-color .3s;
   overflow-wrap: break-word;
-  /* overflow: hidden 已移除，内容自然展开 */
+  /* overflow: hidden removed — content expands naturally */
 }
 .card-title {
   font-size: 12px;
@@ -440,7 +458,7 @@ input[type=file] { display: none; }
   transition: background .3s;
 }
 
-/* ── 统计小条 ── */
+/* ── Stats pills ── */
 .stats-row { display: flex; gap: 12px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
 .stat-pill {
   background: var(--surface2);
@@ -459,12 +477,17 @@ input[type=file] { display: none; }
     <div class="header-brand">
       <div class="logo-wrap">🏸</div>
       <div class="header-titles">
-        <h1>羽毛球<span class="gradient-text">动作智能分析</span></h1>
-        <p class="header-sub">YOLOv8 骨骼提取 · LLM 六维评分 · 一键分享战绩</p>
+        <h1><span id="brand-h1-main">Badminton</span> <span class="gradient-text" id="brand-h1-em">AI Analyzer</span></h1>
+        <p class="header-sub" id="brand-sub">YOLOv8 Pose · LLM 6D Score · Share Report</p>
       </div>
     </div>
-    <div class="theme-picker">
-      <span class="theme-label">主题</span>
+    <div class="header-controls">
+      <div class="lang-toggle">
+        <button class="lang-btn active" data-lang="en">EN</button>
+        <button class="lang-btn" data-lang="zh">中</button>
+      </div>
+      <div class="theme-picker">
+      <span class="theme-label" id="theme-label">Theme</span>
       <button class="theme-btn active" data-theme="moonwhite" title="月白 · 清冷极简"></button>
       <button class="theme-btn" data-theme="dawn"      title="晨曦 · 暖阳活力"></button>
       <button class="theme-btn" data-theme="jade"      title="翡翠 · 自然清境"></button>
@@ -474,8 +497,9 @@ input[type=file] { display: none; }
       <button class="theme-btn" data-theme="cyber"   title="赛博朋克"></button>
       <button class="theme-btn" data-theme="sunset"  title="日暮橙焰"></button>
       <button class="theme-btn" data-theme="ocean"   title="深海蓝境"></button>
-    </div>
-  </div>
+      </div><!-- /.theme-picker -->
+    </div><!-- /.header-controls -->
+  </div><!-- /.header-inner -->
 </header>
 
 <!-- ════════════════ MAIN ════════════════ -->
@@ -483,34 +507,34 @@ input[type=file] { display: none; }
 
   <!-- Hero -->
   <div class="hero">
-    <h2 class="hero-title">上传视频，<span class="gradient-text">AI 教练</span>实时分析你的动作</h2>
-    <p class="hero-sub">基于骨骼关键点检测 · 生成六维雷达图 · 给出专业改进建议</p>
+    <h2 class="hero-title"><span id="hero-pre">Upload a video, your </span><span class="gradient-text" id="hero-em">AI coach</span><span id="hero-post"> analyzes every move</span></h2>
+    <p class="hero-sub" id="hero-sub">Skeleton keypoint detection · 6D radar chart · Expert improvement tips</p>
   </div>
 
   <!-- Upload -->
   <section class="upload-card" id="upload-section">
     <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
       <span class="drop-icon">🎬</span>
-      <p class="drop-label"><span>点击选择</span> 或拖拽视频到此处</p>
-      <p class="drop-hint">支持 MP4 · MOV · AVI · MKV，最大 500 MB</p>
+      <p class="drop-label"><span id="drop-click">Click to browse</span><span id="drop-after"> or drag &amp; drop a video here</span></p>
+      <p class="drop-hint" id="drop-hint">MP4 · MOV · AVI · MKV · max 500 MB</p>
       <p class="file-chosen" id="file-chosen" style="display:none"></p>
     </div>
     <input type="file" id="file-input" accept="video/*">
     <button class="btn btn-primary" id="analyze-btn" disabled onclick="startAnalyze()">
-      ▶ 开始分析
+      ▶ Start Analysis
     </button>
   </section>
 
   <!-- Progress -->
   <section class="progress-card" id="progress-card">
     <div class="progress-header">
-      <span class="progress-label" id="progress-label">处理中...</span>
+      <span class="progress-label" id="progress-label">Processing...</span>
       <span class="progress-pct" id="progress-pct">0%</span>
     </div>
     <div class="progress-bar-track">
       <div class="progress-bar-fill" id="progress-bar"></div>
     </div>
-    <p class="progress-msg" id="progress-msg">正在初始化...</p>
+    <p class="progress-msg" id="progress-msg">Initializing...</p>
   </section>
 
   <!-- Error -->
@@ -528,11 +552,11 @@ input[type=file] { display: none; }
         <div class="card-hero">
           <div class="hero-score">
             <span class="export-score" id="export-score">—</span>
-            <span class="export-score-label">综合评分</span>
+            <span class="export-score-label" id="score-label">Overall Score</span>
           </div>
           <div class="hero-divider"></div>
           <div class="hero-identity">
-            <span class="export-title">🏸 实力战报</span>
+            <span class="export-title" id="export-card-title">🏸 Battle Report</span>
             <div class="player-title" id="player-title"></div>
           </div>
         </div>
@@ -541,26 +565,26 @@ input[type=file] { display: none; }
         </div>
         <div class="dim-grid" id="dim-bars"></div>
         <div class="actions">
-          <button class="btn btn-save" onclick="saveChart()">📸 保存战绩图</button>
-          <button class="btn btn-reset" onclick="resetPage()">↩ 重新分析</button>
+          <button class="btn btn-save" id="btn-save" onclick="saveChart()">📸 Save Card</button>
+          <button class="btn btn-reset" id="btn-reset" onclick="resetPage()">↩ Re-analyze</button>
         </div>
       </div>
 
       <!-- 右：文字分析 -->
       <div class="analysis-card">
-        <span class="card-title">教练点评</span>
+        <span class="card-title" id="coach-title">Coach Review</span>
         <p class="summary-text" id="summary-text"></p>
 
         <div class="tag-section">
-          <span class="tag-header">✅ 动作亮点</span>
+          <span class="tag-header" id="strengths-header">✅ Strengths</span>
           <div class="tag-list" id="strengths-list"></div>
         </div>
         <div class="tag-section">
-          <span class="tag-header">❗ 存在问题</span>
+          <span class="tag-header" id="issues-header">❗ Issues</span>
           <div class="tag-list" id="issues-list"></div>
         </div>
         <div class="tag-section">
-          <span class="tag-header">💡 训练建议</span>
+          <span class="tag-header" id="suggestions-header">💡 Tips</span>
           <div class="suggestion-list" id="suggestions-list"></div>
         </div>
 
@@ -576,16 +600,84 @@ input[type=file] { display: none; }
 'use strict';
 
 // ════════════════════════════════════════════
-// 图片页脚署名（修改这里即可）
+// PNG export footer — edit these two lines
 // ════════════════════════════════════════════
 const EXPORT_AUTHOR = 'Zmore · zmore.pro@outlook.com';
 const EXPORT_CREDIT = '🏸 Badminton AI · Powered by YOLOv8 + LLM';
 
 // ════════════════════════════════════════════
-// 主题系统
+// Localization — add keys here to extend
+// ════════════════════════════════════════════
+const I18N = {
+  en: {
+    brand_h1_main: 'Badminton', brand_h1_em: 'AI Analyzer',
+    brand_sub:  'YOLOv8 Pose · LLM 6D Score · Share Report',
+    theme_label: 'Theme',
+    hero_pre:   'Upload a video, your ', hero_em: 'AI coach', hero_post: ' analyzes every move',
+    hero_sub:   'Skeleton keypoint detection · 6D radar chart · Expert improvement tips',
+    drop_click: 'Click to browse', drop_after: ' or drag & drop a video here',
+    drop_hint:  'MP4 · MOV · AVI · MKV · max 500 MB',
+    btn_analyze: '▶ Start Analysis',
+    prog_extract: 'Extracting skeleton data...', prog_ai: 'AI coach analyzing...',
+    export_card_title: '🏸 Battle Report',
+    score_label: 'Overall Score',
+    btn_save: '📸 Save Card', btn_reset: '↩ Re-analyze',
+    coach_title: 'Coach Review',
+    strengths_header: '✅ Strengths', issues_header: '❗ Issues', suggestions_header: '💡 Tips',
+    stat_duration: 'Duration', stat_sampled: 'Sampled',
+    stat_persons: 'Persons', stat_symmetry: 'Symmetry',
+    dim_arm_power: 'Arm Power', dim_footwork: 'Footwork',
+    dim_core_stability: 'Core Stability', dim_strike_precision: 'Precision',
+    dim_coordination: 'Coordination', dim_consistency: 'Consistency',
+    title_power_aesthete: '🔥 Power Aesthete',  title_ghost_step: '👻 Ghost Step King',
+    title_precision_fort: '🎯 Precision Fortress', title_fluid: '🌊 Fluid Motion',
+    title_blaster: '💥 Precision Blaster',  title_anchor: '⚓ Iron Anchor',
+    title_champion: '👑 All-Round Champion', title_versatile: '⚡ Versatile Player',
+    title_power: '💪 Power Maniac',  title_feet: '🐆 Lightning Feet',
+    title_archer: '🏹 Sharpshooter',  title_rock: '🗿 Immovable Rock',
+    title_serpent: '🐍 Serpent Flow',  title_iron: '🤖 Iron Athlete',
+    title_steady: '🛡️ Steady Force',  title_star: '🌟 Rising Star',
+  },
+  zh: {
+    brand_h1_main: '羽毛球', brand_h1_em: '动作智能分析',
+    brand_sub:  'YOLOv8 骨骼提取 · LLM 六维评分 · 一键分享战绩',
+    theme_label: '主题',
+    hero_pre:   '上传视频，', hero_em: 'AI 教练', hero_post: '实时分析你的动作',
+    hero_sub:   '基于骨骼关键点检测 · 生成六维雷达图 · 给出专业改进建议',
+    drop_click: '点击选择', drop_after: ' 或拖拽视频到此处',
+    drop_hint:  '支持 MP4 · MOV · AVI · MKV，最大 500 MB',
+    btn_analyze: '▶ 开始分析',
+    prog_extract: '提取骨骼数据...', prog_ai: 'AI 教练分析中...',
+    export_card_title: '🏸 实力战报',
+    score_label: '综合评分',
+    btn_save: '📸 保存战绩图', btn_reset: '↩ 重新分析',
+    coach_title: '教练点评',
+    strengths_header: '✅ 动作亮点', issues_header: '❗ 存在问题', suggestions_header: '💡 训练建议',
+    stat_duration: '时长', stat_sampled: '采样',
+    stat_persons: '检测人数', stat_symmetry: '对称分',
+    dim_arm_power: '手臂爆发力', dim_footwork: '步法灵活度',
+    dim_core_stability: '躯干稳定性', dim_strike_precision: '击球精准度',
+    dim_coordination: '身体协调性', dim_consistency: '动作一致性',
+    title_power_aesthete: '🔥 暴力美学家',  title_ghost_step: '👻 鬼步舞王',
+    title_precision_fort: '🎯 神准铁壁',    title_fluid: '🌊 行云流水',
+    title_blaster: '💥 精准爆破手',          title_anchor: '⚓ 定海神针',
+    title_champion: '👑 全能王者',           title_versatile: '⚡ 全能之辈',
+    title_power: '💪 力量狂人',              title_feet: '🐆 飞毛腿',
+    title_archer: '🏹 神射手',              title_rock: '🗿 泰山磐石',
+    title_serpent: '🐍 灵蛇身法',           title_iron: '🤖 铁人运动员',
+    title_steady: '🛡️ 实力稳健',            title_star: '🌟 羽林新星',
+  },
+};
+
+let currentLang   = 'en';
+let currentResult = null;  // cached for re-render on language switch
+function t(key) { return I18N[currentLang][key] ?? key; }
+
+// ════════════════════════════════════════════
+// Theme system
 // ════════════════════════════════════════════
 const THEMES = {
-  // ── 暗色主题 ──────────────────────────────────
+  // ── Dark themes ───────────────────────────────
   indigo: {
     vars: {
       '--bg':'#0f172a','--surface':'#1e293b','--surface2':'#273549',
@@ -632,10 +724,10 @@ const THEMES = {
     headerBg: 'rgba(6,15,26,0.9)', exportBg: '#0c1e2e',
   },
 
-  // ── 亮色主题 ──────────────────────────────────
-  // 月白：冷调蓝白 + 靛蓝。Linear / Vercel 极简风。
-  // 设计依据：#f5f8ff 是带轻微蓝调的白，避免纯白的刺眼感；
-  // 靛蓝 #4f46e5 与白底对比度 8.6:1，WCAG AAA 达标。
+  // ── Light themes ──────────────────────────────
+  // Moonwhite: cool blue-white + indigo. Linear/Vercel minimal style.
+  // #f5f8ff has a subtle blue tint to avoid harsh pure white;
+  // indigo #4f46e5 on white = 8.6:1 contrast (WCAG AAA).
   moonwhite: {
     vars: {
       '--bg':'#f5f8ff','--surface':'#ffffff','--surface2':'#eef2ff',
@@ -645,9 +737,8 @@ const THEMES = {
     radar: { fill:'rgba(79,70,229,0.10)', border:'#4f46e5', point:'#f59e0b', grid:'rgba(79,70,229,0.14)' },
     headerBg: 'rgba(245,248,255,0.94)', exportBg: '#eef2ff',
   },
-  // 晨曦：暖调米白 + 橙红。运动感、活力感强。
-  // 设计依据：#fffcf5 带极轻暖调，不刺眼；
-  // 深橙 #c2410c 与白底对比度 4.8:1，WCAG AA 达标。
+  // Dawn: warm off-white + deep orange. Energetic, sporty feel.
+  // #fffcf5 has a light warm tint; deep orange #c2410c = 4.8:1 (WCAG AA).
   dawn: {
     vars: {
       '--bg':'#fffcf5','--surface':'#ffffff','--surface2':'#fff7e6',
@@ -657,9 +748,8 @@ const THEMES = {
     radar: { fill:'rgba(194,65,12,0.10)', border:'#c2410c', point:'#7c3aed', grid:'rgba(194,65,12,0.14)' },
     headerBg: 'rgba(255,252,245,0.94)', exportBg: '#fff7e6',
   },
-  // 翡翠：绿调清白 + 祖母绿。自然、健康、清新。
-  // 设计依据：#f0fdf4 几乎是白色，仅有极淡绿调；
-  // 祖母绿 #059669 与白底对比度 4.6:1，WCAG AA 达标。
+  // Jade: green-tinted white + emerald. Natural, fresh.
+  // #f0fdf4 is near-white with a faint green cast; emerald #059669 = 4.6:1 (WCAG AA).
   jade: {
     vars: {
       '--bg':'#f0fdf4','--surface':'#ffffff','--surface2':'#dcfce7',
@@ -680,7 +770,7 @@ function applyTheme(key) {
   const root = document.documentElement;
   Object.entries(theme.vars).forEach(([k, v]) => root.style.setProperty(k, v));
   document.querySelector('header').style.background = theme.headerBg;
-  // 更新雷达图颜色（含 pointLabel 和 tooltip，确保亮色主题下可读）
+  // Sync radar dataset + pointLabels + tooltip so light themes stay readable
   if (radarChart) {
     const ds = radarChart.data.datasets[0];
     ds.backgroundColor      = theme.radar.fill;
@@ -697,7 +787,7 @@ function applyTheme(key) {
     tip.bodyColor       = theme.radar.point;
     radarChart.update();
   }
-  // 激活按钮样式
+  // Mark active theme button
   document.querySelectorAll('.theme-btn').forEach(b => b.classList.toggle('active', b.dataset.theme === key));
 }
 
@@ -706,23 +796,17 @@ document.querySelectorAll('.theme-btn').forEach(btn => {
 });
 
 // ════════════════════════════════════════════
-// 状态
+// State
 // ════════════════════════════════════════════
 let selectedFile = null;
 let pollTimer    = null;
 let radarChart   = null;
 
-const DIM_META = {
-  arm_power:        { zh: '手臂爆发力', en: 'Arm Power' },
-  footwork:         { zh: '步法灵活度', en: 'Footwork'  },
-  core_stability:   { zh: '躯干稳定性', en: 'Core Stab.'},
-  strike_precision: { zh: '击球精准度', en: 'Precision' },
-  coordination:     { zh: '身体协调性', en: 'Coord.'    },
-  consistency:      { zh: '动作一致性', en: 'Consist.'  },
-};
+// Ordered dimension keys — labels resolved via t('dim_' + key)
+const DIM_KEYS = ['arm_power', 'footwork', 'core_stability', 'strike_precision', 'coordination', 'consistency'];
 
 // ════════════════════════════════════════════
-// 文件选择
+// File selection
 // ════════════════════════════════════════════
 const fileInput = document.getElementById('file-input');
 const dropZone  = document.getElementById('drop-zone');
@@ -747,7 +831,7 @@ function setFile(f) {
 }
 
 // ════════════════════════════════════════════
-// 开始分析
+// Start analysis
 // ════════════════════════════════════════════
 async function startAnalyze() {
   if (!selectedFile) return;
@@ -786,18 +870,18 @@ async function pollStatus(taskId) {
       clearInterval(pollTimer);
       showError(data.message || '处理出错，请重试');
     }
-  } catch (_) { /* 网络抖动，忽略 */ }
+  } catch (_) { /* network blip — ignore */ }
 }
 
 function updateProgress(pct, msg) {
   document.getElementById('progress-bar').style.width    = pct + '%';
   document.getElementById('progress-pct').textContent    = pct + '%';
   document.getElementById('progress-msg').textContent    = msg;
-  document.getElementById('progress-label').textContent  = pct < 70 ? '提取骨骼数据...' : 'AI 教练分析中...';
+  document.getElementById('progress-label').textContent  = pct < 70 ? t('prog_extract') : t('prog_ai');
 }
 
 // ════════════════════════════════════════════
-// 根据六维评分生成选手 title
+// Derive player title from six-dimension score profile
 // ════════════════════════════════════════════
 function getPlayerTitle(dims) {
   const ap = dims.arm_power        ?? 0;
@@ -810,30 +894,32 @@ function getPlayerTitle(dims) {
   const avg    = vals.reduce((s, v) => s + v, 0) / vals.length;
   const spread = Math.max(...vals) - Math.min(...vals);
 
-  if (ap >= 80 && cn >= 72) return '🔥 暴力美学家';
-  if (fw >= 80 && co >= 75) return '👻 鬼步舞王';
-  if (sp >= 80 && cs >= 75) return '🎯 神准铁壁';
-  if (co >= 80 && fw >= 75) return '🌊 行云流水';
-  if (ap >= 80 && sp >= 75) return '💥 精准爆破手';
-  if (cs >= 80 && cn >= 75) return '⚓ 定海神针';
-  if (avg >= 78 && spread < 18) return '👑 全能王者';
-  if (avg >= 68 && spread < 15) return '⚡ 全能之辈';
-  if (ap >= 78) return '💪 力量狂人';
-  if (fw >= 78) return '🐆 飞毛腿';
-  if (sp >= 78) return '🏹 神射手';
-  if (cs >= 78) return '🗿 泰山磐石';
-  if (co >= 78) return '🐍 灵蛇身法';
-  if (cn >= 78) return '🤖 铁人运动员';
-  if (avg >= 60) return '🛡️ 实力稳健';
-  return '🌟 羽林新星';
+  if (ap >= 80 && cn >= 72) return t('title_power_aesthete');
+  if (fw >= 80 && co >= 75) return t('title_ghost_step');
+  if (sp >= 80 && cs >= 75) return t('title_precision_fort');
+  if (co >= 80 && fw >= 75) return t('title_fluid');
+  if (ap >= 80 && sp >= 75) return t('title_blaster');
+  if (cs >= 80 && cn >= 75) return t('title_anchor');
+  if (avg >= 78 && spread < 18) return t('title_champion');
+  if (avg >= 68 && spread < 15) return t('title_versatile');
+  if (ap >= 78) return t('title_power');
+  if (fw >= 78) return t('title_feet');
+  if (sp >= 78) return t('title_archer');
+  if (cs >= 78) return t('title_rock');
+  if (co >= 78) return t('title_serpent');
+  if (cn >= 78) return t('title_iron');
+  if (avg >= 60) return t('title_steady');
+  return t('title_star');
 }
 
 // ════════════════════════════════════════════
-// 渲染结果
+// Render analysis result
 // ════════════════════════════════════════════
 function renderResult(result) {
   hide('progress-card');
   show('result-section');
+
+  currentResult = result;  // cache for language switch re-render
 
   const score = result.overall_score ?? 0;
   const dims  = result.dimensions ?? {};
@@ -841,46 +927,58 @@ function renderResult(result) {
   document.getElementById('export-score').textContent = score;
   document.getElementById('player-title').textContent = getPlayerTitle(dims);
 
-  const labels = Object.values(DIM_META).map(m => m.zh);
-  const values = Object.keys(DIM_META).map(k => dims[k] ?? 0);
+  const labels = DIM_KEYS.map(k => t('dim_' + k));
+  const values = DIM_KEYS.map(k => dims[k] ?? 0);
   drawRadar(labels, values);
 
-  // 维度条形
+  // Dimension bars
   const barsEl = document.getElementById('dim-bars');
   barsEl.innerHTML = '';
-  Object.entries(DIM_META).forEach(([k, m]) => {
+  DIM_KEYS.forEach(k => {
     const v = dims[k] ?? 0;
     barsEl.innerHTML += `
-      <div class="dim-item">
-        <div class="dim-label"><span>${m.zh}</span><span>${v}</span></div>
+      <div class="dim-item" data-dim-key="${k}">
+        <div class="dim-label"><span>${t('dim_' + k)}</span><span>${v}</span></div>
         <div class="dim-bar"><div class="dim-fill" style="width:${v}%"></div></div>
       </div>`;
   });
 
-  document.getElementById('summary-text').textContent = result.summary ?? '';
+  _renderCoachReview(result);
+  _renderStats(result._pose_stats ?? {});
+}
+
+function _renderCoachReview(result) {
+  const lang = currentLang;
+  const summary     = result['summary_'     + lang] ?? result.summary_zh ?? result.summary ?? '';
+  const strengths   = result['strengths_'   + lang] ?? result.strengths_zh ?? result.strengths ?? [];
+  const issues      = result['issues_'      + lang] ?? result.issues_zh   ?? result.issues   ?? [];
+  const suggestions = result['suggestions_' + lang] ?? result.suggestions_zh ?? result.suggestions ?? [];
+
+  document.getElementById('summary-text').textContent = summary;
 
   document.getElementById('strengths-list').innerHTML =
-    (result.strengths ?? []).map(s => `<span class="tag tag-good">${s}</span>`).join('');
+    strengths.map(s => `<span class="tag tag-good">${s}</span>`).join('');
 
   document.getElementById('issues-list').innerHTML =
-    (result.issues ?? []).map(s => `<span class="tag tag-bad">${s}</span>`).join('');
+    issues.map(s => `<span class="tag tag-bad">${s}</span>`).join('');
 
   document.getElementById('suggestions-list').innerHTML =
-    (result.suggestions ?? []).map((s, i) =>
+    suggestions.map((s, i) =>
       `<div class="suggestion-item"><span class="suggestion-num">${i + 1}</span><span>${s}</span></div>`
     ).join('');
+}
 
-  const ps = result._pose_stats ?? {};
+function _renderStats(ps) {
   document.getElementById('stats-row').innerHTML = [
-    ps.duration_seconds    != null ? `<span class="stat-pill">时长 <strong>${ps.duration_seconds}s</strong></span>` : '',
-    ps.sampled_frames      != null ? `<span class="stat-pill">采样 <strong>${ps.sampled_frames} 帧</strong></span>` : '',
-    ps.detected_persons_avg!= null ? `<span class="stat-pill">检测人数 <strong>${ps.detected_persons_avg}</strong></span>` : '',
-    ps.symmetry_score      != null ? `<span class="stat-pill">对称分 <strong>${ps.symmetry_score}/100</strong></span>` : '',
+    ps.duration_seconds    != null ? `<span class="stat-pill">${t('stat_duration')} <strong>${ps.duration_seconds}s</strong></span>` : '',
+    ps.sampled_frames      != null ? `<span class="stat-pill">${t('stat_sampled')} <strong>${ps.sampled_frames}</strong></span>` : '',
+    ps.detected_persons_avg!= null ? `<span class="stat-pill">${t('stat_persons')} <strong>${ps.detected_persons_avg}</strong></span>` : '',
+    ps.symmetry_score      != null ? `<span class="stat-pill">${t('stat_symmetry')} <strong>${ps.symmetry_score}/100</strong></span>` : '',
   ].join('');
 }
 
 // ════════════════════════════════════════════
-// Chart.js 雷达图
+// Chart.js radar chart
 // ════════════════════════════════════════════
 function drawRadar(labels, values) {
   const ctx = document.getElementById('radar-chart').getContext('2d');
@@ -938,8 +1036,8 @@ function drawRadar(labels, values) {
 }
 
 // ════════════════════════════════════════════
-// 保存战绩图（2× 高清）
-// 逻辑坐标 500×H，物理像素 1000×2H，清晰无锯齿
+// Save report card (2× hi-DPI)
+// Logical 500×H, physical 1000×2H — crisp on retina displays
 // ════════════════════════════════════════════
 function saveChart() {
   const chartCanvas = document.getElementById('radar-chart');
@@ -947,17 +1045,17 @@ function saveChart() {
   const playerTitle = document.getElementById('player-title').textContent;
   const theme       = THEMES[currentThemeKey];
 
-  const SCALE      = 2;    // 高清倍率
-  const PAD        = 36;   // 逻辑像素内边距
-  const LW         = 500;  // 逻辑宽度
-  const HERO_H     = 80;   // 头部区域高度
-  const RADAR_SIZE = LW - PAD * 2;  // 雷达图撑满水平空间
+  const SCALE      = 2;    // retina scale factor
+  const PAD        = 36;   // logical padding
+  const LW         = 500;  // logical width
+  const HERO_H     = 80;   // header row height
+  const RADAR_SIZE = LW - PAD * 2;  // radar fills full width
 
-  // 动态高度：装饰线 + 头部 + 雷达图 + 页脚（作者行 + 版权行）
-  const LH = PAD + 3 + 14          // 顶部线
-           + HERO_H + 16            // 头部行
-           + RADAR_SIZE + 16        // 雷达图
-           + 1 + 32                 // 分隔线 + 页脚两行
+  // Dynamic height: top line + header + radar + footer (author + credit)
+  const LH = PAD + 3 + 14          // top decoration line
+           + HERO_H + 16            // header row
+           + RADAR_SIZE + 16        // radar chart
+           + 1 + 32                 // separator + two footer lines
            + PAD;
 
   const out = document.createElement('canvas');
@@ -968,14 +1066,14 @@ function saveChart() {
 
   const FONT = "'PingFang SC','Microsoft YaHei',Arial";
 
-  // ── 背景 ──
+  // Background
   ctx.fillStyle = theme.exportBg;
   if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(0, 0, LW, LH, 18 / SCALE); ctx.fill(); }
   else ctx.fillRect(0, 0, LW, LH);
 
   let y = PAD;
 
-  // ── 顶部彩色装饰线 ──
+  // Top gradient decoration line
   const grad = ctx.createLinearGradient(PAD, 0, LW - PAD, 0);
   grad.addColorStop(0, theme.vars['--primary']);
   grad.addColorStop(1, theme.vars['--accent']);
@@ -983,24 +1081,24 @@ function saveChart() {
   ctx.fillRect(PAD, y, LW - PAD * 2, 3);
   y += 17;
 
-  // ── 头部：评分（左）| 分割线 | 标题+称号（右）──
-  const DIVX    = PAD + 96;          // 分割线 x
+  // Header: score (left) | divider | card title + player title (right)
+  const DIVX    = PAD + 96;          // divider x position
   const DIV_H   = 60;
-  const LBLOCK  = DIVX - PAD;        // 左侧可用宽
-  const RSTART  = DIVX + 16;         // 右侧文字起始 x
+  const LBLOCK  = DIVX - PAD;        // left block usable width
+  const RSTART  = DIVX + 16;         // right text start x
 
-  // 评分数字
+  // Score number
   ctx.textAlign = 'center';
   ctx.fillStyle = theme.vars['--accent'];
   ctx.font      = `bold 56px Arial`;
   ctx.fillText(score, PAD + LBLOCK / 2, y + 46);
 
-  // 综合评分标签
+  // Score label
   ctx.fillStyle = theme.vars['--muted'];
   ctx.font      = `10px ${FONT}`;
-  ctx.fillText('综合评分', PAD + LBLOCK / 2, y + 60);
+  ctx.fillText(t('score_label'), PAD + LBLOCK / 2, y + 60);
 
-  // 分割线
+  // Vertical divider
   ctx.strokeStyle = theme.vars['--border'];
   ctx.lineWidth   = 1;
   ctx.beginPath();
@@ -1008,24 +1106,24 @@ function saveChart() {
   ctx.lineTo(DIVX, y + (HERO_H + DIV_H) / 2);
   ctx.stroke();
 
-  // 实力战报（小标题）
+  // Card title
   ctx.textAlign = 'left';
   ctx.fillStyle = theme.vars['--primary2'];
   ctx.font      = `bold 13px ${FONT}`;
-  ctx.fillText('🏸 实力战报', RSTART, y + 20);
+  ctx.fillText(t('export_card_title'), RSTART, y + 20);
 
-  // 选手称号
+  // Player title
   ctx.fillStyle = theme.vars['--accent'];
   ctx.font      = `bold 22px ${FONT}`;
   ctx.fillText(playerTitle, RSTART, y + 52);
 
   y += HERO_H + 16;
 
-  // ── 雷达图 ──
+  // Radar chart
   ctx.drawImage(chartCanvas, PAD, y, RADAR_SIZE, RADAR_SIZE);
   y += RADAR_SIZE + 14;
 
-  // ── 分隔线 ──
+  // Separator
   ctx.strokeStyle = theme.vars['--border'];
   ctx.lineWidth   = 0.5;
   ctx.beginPath();
@@ -1033,7 +1131,7 @@ function saveChart() {
   ctx.stroke();
   y += 12;
 
-  // ── 页脚（作者 + 版权，两行）──
+  // Footer: author + tech credit (two lines)
   ctx.textAlign = 'center';
   ctx.fillStyle = theme.vars['--muted'];
   ctx.font      = `bold 10px ${FONT}`;
@@ -1042,7 +1140,7 @@ function saveChart() {
   ctx.font      = `8px ${FONT}`;
   ctx.fillText(EXPORT_CREDIT, LW / 2, y + 26);
 
-  // ── 下载 ──
+  // Trigger download
   const link    = document.createElement('a');
   link.download = `badminton-${score}pts-${currentThemeKey}.png`;
   link.href     = out.toDataURL('image/png');
@@ -1050,7 +1148,7 @@ function saveChart() {
 }
 
 // ════════════════════════════════════════════
-// 工具
+// Utilities
 // ════════════════════════════════════════════
 function show(id) { document.getElementById(id).classList.add('show'); }
 function hide(id) { document.getElementById(id).classList.remove('show'); }
@@ -1073,8 +1171,74 @@ function resetPage() {
   if (radarChart) { radarChart.destroy(); radarChart = null; }
 }
 
-// 初始化：应用默认主题（CSS :root 硬编码的是暗色，需主动覆盖为亮色）
+// ════════════════════════════════════════════
+// Language switching
+// ════════════════════════════════════════════
+function applyLang(lang) {
+  currentLang = lang;
+  const T = I18N[lang];
+
+  // Header
+  document.getElementById('brand-h1-main').textContent = T.brand_h1_main;
+  document.getElementById('brand-h1-em').textContent   = T.brand_h1_em;
+  document.getElementById('brand-sub').textContent     = T.brand_sub;
+  document.getElementById('theme-label').textContent   = T.theme_label;
+
+  // Hero
+  document.getElementById('hero-pre').textContent  = T.hero_pre;
+  document.getElementById('hero-em').textContent   = T.hero_em;
+  document.getElementById('hero-post').textContent = T.hero_post;
+  document.getElementById('hero-sub').textContent  = T.hero_sub;
+
+  // Upload
+  document.getElementById('drop-click').textContent  = T.drop_click;
+  document.getElementById('drop-after').textContent  = T.drop_after;
+  document.getElementById('drop-hint').textContent   = T.drop_hint;
+  document.getElementById('analyze-btn').textContent = T.btn_analyze;
+
+  // Radar card static labels
+  document.getElementById('score-label').textContent       = T.score_label;
+  document.getElementById('export-card-title').textContent = T.export_card_title;
+  document.getElementById('btn-save').textContent          = T.btn_save;
+  document.getElementById('btn-reset').textContent         = T.btn_reset;
+
+  // Analysis card
+  document.getElementById('coach-title').textContent        = T.coach_title;
+  document.getElementById('strengths-header').textContent   = T.strengths_header;
+  document.getElementById('issues-header').textContent      = T.issues_header;
+  document.getElementById('suggestions-header').textContent = T.suggestions_header;
+
+  // Dimension bar labels (if result rendered)
+  document.querySelectorAll('.dim-item[data-dim-key]').forEach(el => {
+    el.querySelector('.dim-label span:first-child').textContent = T['dim_' + el.dataset.dimKey];
+  });
+
+  // Radar chart labels (if chart exists)
+  if (radarChart) {
+    radarChart.data.labels = DIM_KEYS.map(k => T['dim_' + k]);
+    radarChart.update();
+  }
+
+  // Re-derive player title, stats, and coach review if result exists
+  if (currentResult) {
+    document.getElementById('player-title').textContent = getPlayerTitle(currentResult.dimensions ?? {});
+    _renderStats(currentResult._pose_stats ?? {});
+    _renderCoachReview(currentResult);
+  }
+
+  // Active button highlight
+  document.querySelectorAll('.lang-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.lang === lang));
+}
+
+document.querySelectorAll('.lang-btn').forEach(btn =>
+  btn.addEventListener('click', () => applyLang(btn.dataset.lang)));
+
+// ════════════════════════════════════════════
+// Init — CSS :root has dark defaults; actively apply light theme + English
+// ════════════════════════════════════════════
 applyTheme('moonwhite');
+applyLang('en');
 document.getElementById('upload-section').classList.add('show');
 </script>
 </body>

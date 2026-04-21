@@ -1,10 +1,12 @@
-# 羽毛球动作智能分析系统
+[中文版](README.zh.md)
 
-上传羽毛球视频，AI 自动提取骨骼关键点，调用 LLM 生成六维态势评分和教练建议。
+# Badminton Motion Intelligent Analysis System
 
-## 快速开始
+Upload a badminton video and AI automatically extracts skeleton keypoints, calls an LLM to generate a six-dimension performance score and coaching feedback.
 
-### 安装 uv（未安装时执行一次）
+## Quick Start
+
+### Install uv (run once if not already installed)
 
 ```bash
 # macOS / Linux
@@ -14,76 +16,76 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
-### 克隆并启动
+### Clone and Launch
 
 ```bash
 git clone <repo-url>
 cd badminton_training
 
-# 安装所有依赖（uv 自动创建虚拟环境并锁定版本）
+# Install all dependencies (uv automatically creates a virtual environment and locks versions)
 uv sync
 
-# 配置 LLM
+# Configure LLM
 cp .env .env
-# 编辑 .env，填入 LLM_API_KEY / LLM_BASE_URL / LLM_MODEL
+# Edit .env and fill in LLM_API_KEY / LLM_BASE_URL / LLM_MODEL
 
-# 启动服务
+# Start the service
 uv run badminton-analysis
 
-# 浏览器访问
+# Open in browser
 # http://localhost:8000
 ```
 
-### GPU 版 PyTorch（可选）
+### GPU PyTorch (optional)
 
-默认安装 CPU 版 torch，如需 CUDA 加速，取消 `pyproject.toml` 中 `[tool.uv]` 注释段后重新 sync：
+The CPU version of torch is installed by default. For CUDA acceleration, uncomment the `[tool.uv]` section in `pyproject.toml` and re-sync:
 
 ```bash
 uv sync
 ```
 
-## 项目结构
+## Project Structure
 
 ```
 web/
-├── app.py              # FastAPI 后端（视频上传、任务轮询、结果返回）
-├── pose_extractor.py   # YOLOv8-pose 骨骼提取 + 关节角度聚合
-├── llm_analyzer.py     # LLM 调用层，构建 Prompt 并解析 JSON 结果
+├── app.py              # FastAPI backend (video upload, task polling, result delivery)
+├── pose_extractor.py   # YOLOv8-pose skeleton extraction + joint angle aggregation
+├── llm_analyzer.py     # LLM call layer — builds prompt and parses JSON result
 └── static/
-    └── index.html      # 单页前端（拖拽上传、进度条、六维雷达图）
-pyproject.toml          # 项目元信息与依赖声明
-uv.lock                 # 锁定依赖版本（提交到版本库）
-.env.example            # LLM 配置模板
+    └── index.html      # Single-page frontend (drag-and-drop upload, progress bar, six-dimension radar chart)
+pyproject.toml          # Project metadata and dependency declarations
+uv.lock                 # Locked dependency versions (committed to repository)
+.env.example            # LLM configuration template
 ```
 
-## 分析流程
+## Analysis Pipeline
 
 ```
-视频上传
-  → YOLOv8-pose 按帧采样，提取 17 个 COCO 关键点
-  → 计算 5 个角度指标（左右肘、左右膝、躯干倾斜）聚合统计
-  → 格式化为结构化 Prompt，调用 LLM
-  → 返回六维评分 + 教练文字点评
-  → 前端渲染雷达图，支持一键保存战绩图
+Video upload
+  → YOLOv8-pose samples frames, extracts 17 COCO keypoints
+  → Computes 5 angle metrics (left/right elbow, left/right knee, torso lean) with aggregate stats
+  → Formats into a structured prompt and calls the LLM
+  → Returns six-dimension scores + coach text feedback
+  → Frontend renders radar chart with one-click PNG export
 ```
 
-## 六个评估维度
+## Six Evaluation Dimensions
 
-| 维度 | 说明 |
-|------|------|
-| 手臂爆发力 | 肘关节伸展幅度与爆发性 |
-| 步法灵活度 | 膝关节弯曲与重心转移 |
-| 躯干稳定性 | 躯干倾斜角度的稳定程度 |
-| 击球精准度 | 击球瞬间手腕与身体的配合 |
-| 身体协调性 | 上下肢联动的整体协调 |
-| 动作一致性 | 多帧之间动作的稳定复现 |
+| Dimension | Description |
+|-----------|-------------|
+| Arm Power | Elbow extension range and explosiveness |
+| Footwork Agility | Knee bend and center-of-gravity transfer |
+| Core Stability | Stability of torso lean angle |
+| Strike Precision | Wrist and body coordination at the moment of impact |
+| Body Coordination | Overall coordination between upper and lower limbs |
+| Motion Consistency | Stable reproduction of movement across multiple frames |
 
-## LLM 配置
+## LLM Configuration
 
-支持任意 OpenAI 兼容接口，通过 `.env` 切换，无需改代码：
+Supports any OpenAI-compatible endpoint — switch via `.env` with no code changes:
 
 ```bash
-# OpenAI（默认）
+# OpenAI (default)
 LLM_API_KEY=sk-...
 LLM_BASE_URL=https://api.openai.com/v1
 LLM_MODEL=gpt-4o
@@ -92,8 +94,12 @@ LLM_MODEL=gpt-4o
 LLM_BASE_URL=https://api.deepseek.com/v1
 LLM_MODEL=deepseek-chat
 
-# 本地 Ollama
+# Local Ollama
 LLM_BASE_URL=http://localhost:11434/v1
 LLM_MODEL=qwen2.5:7b
 LLM_API_KEY=ollama
 ```
+
+## Author
+
+Zmore

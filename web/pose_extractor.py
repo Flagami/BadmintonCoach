@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """
-视频关键点提取模块
-使用 YOLOv8-pose + 目标追踪，对视频帧采样，锁定出现帧数最多的主目标，
-提取骨骼角度、角速度、代理指标并聚合统计。
+Video keypoint extraction module.
+Uses YOLOv8-pose + object tracking to sample video frames, lock onto the primary
+subject with the most appearances, and extract skeleton angles, angular velocity,
+proxy metrics, and aggregate statistics.
 """
 
 import cv2
@@ -16,7 +17,7 @@ try:
 except ImportError as e:
     raise RuntimeError("需要安装 ultralytics：pip install ultralytics") from e
 
-# COCO 17 关键点索引
+# COCO 17 keypoint indices
 KP = {
     "nose": 0,
     "left_eye": 1,  "right_eye": 2,
@@ -41,7 +42,7 @@ def _get_model(model_name: str = "yolov8n-pose.pt") -> "YOLO":
 
 
 def _calc_angle(p1: np.ndarray, p2: np.ndarray, p3: np.ndarray) -> float:
-    """计算 p1-p2-p3 三点夹角（以 p2 为顶点），返回度数。"""
+    """Compute the angle formed by p1-p2-p3 (vertex at p2), returning degrees."""
     v1 = p1 - p2
     v2 = p3 - p2
     norm = np.linalg.norm(v1) * np.linalg.norm(v2)
@@ -53,8 +54,9 @@ def _calc_angle(p1: np.ndarray, p2: np.ndarray, p3: np.ndarray) -> float:
 
 def _extract_angles(kp: np.ndarray, conf: np.ndarray) -> dict:
     """
-    从单人 17 关键点提取五个关键角度。
-    参与计算的关节置信度须均 > 0.5，否则该角度记为缺失。
+    Extract five key angles from a single person's 17 keypoints.
+    All joints involved in each calculation must have confidence > 0.5;
+    otherwise that angle is recorded as missing.
     """
     def pts(*names):
         indices = [KP[n] for n in names]
@@ -80,7 +82,7 @@ def _extract_angles(kp: np.ndarray, conf: np.ndarray) -> dict:
     if p:
         angles["left_knee"] = _calc_angle(*p)
 
-    # 躯干倾斜：肩中点→髋中点向量与竖直方向的夹角，向右倾为正
+    # Torso lean: angle between shoulder-midpoint→hip-midpoint vector and vertical; positive = leaning right
     ls_i, rs_i = KP["left_shoulder"], KP["right_shoulder"]
     lh_i, rh_i = KP["left_hip"], KP["right_hip"]
     if all(conf[i] > 0.5 for i in [ls_i, rs_i, lh_i, rh_i]):
@@ -115,7 +117,7 @@ def _angle_stats(values: list) -> Optional[dict]:
 
 
 def _symmetry_score(angle_series: dict) -> float:
-    """左右对称分（0-100），角度差 0° 满分，≥ 45° 为 0 分。"""
+    """Left-right symmetry score (0-100): 0° difference = full score, ≥ 45° = 0."""
     pairs = [("left_elbow", "right_elbow"), ("left_knee", "right_knee")]
     diffs = []
     for lk, rk in pairs:
@@ -130,9 +132,9 @@ def _symmetry_score(angle_series: dict) -> float:
 
 def _compute_angular_velocity(frames: list, fps: float) -> dict:
     """
-    计算主目标各角度的角速度（°/秒）。
-    相邻两帧有效角度之差除以实际时间差。
-    返回每个角度键的 {mean, max}。
+    Compute angular velocity (degrees/second) for each angle of the primary subject.
+    Calculated as the difference in valid angles between adjacent frames divided by
+    the actual time delta. Returns {mean, max} per angle key.
     """
     vel_series: dict[str, list] = {k: [] for k in ANGLE_KEYS}
     for i in range(1, len(frames)):
@@ -158,9 +160,9 @@ def _compute_angular_velocity(frames: list, fps: float) -> dict:
 
 def _select_keyframes(frames: list) -> list:
     """
-    按动作显著性选取最多 5 个代表性关键帧：
-      最大挥臂 / 最深蹲姿 / 最大躯干偏转 / 最不对称 / 数据最完整
-    每类只取一个最极端帧，按帧号去重后排序。
+    Select up to 5 representative keyframes by motion salience:
+      max arm swing / deepest squat / max torso deviation / most asymmetric / most complete data
+    One extreme frame per category; deduplicated and sorted by frame number.
     """
     if not frames:
         return []
@@ -169,11 +171,11 @@ def _select_keyframes(frames: list) -> list:
 
     c = [f for f in frames if "right_elbow" in f["angles"]]
     if c:
-        candidates["最大挥臂"] = min(c, key=lambda f: f["angles"]["right_elbow"])
+        candidates["max_arm_swing"] = min(c, key=lambda f: f["angles"]["right_elbow"])
 
     c = [f for f in frames if "right_knee" in f["angles"] or "left_knee" in f["angles"]]
     if c:
-        candidates["最深蹲姿"] = min(
+        candidates["deepest_squat"] = min(
             c,
             key=lambda f: min(
                 f["angles"].get("right_knee", 180),
@@ -183,16 +185,16 @@ def _select_keyframes(frames: list) -> list:
 
     c = [f for f in frames if "torso_lean" in f["angles"]]
     if c:
-        candidates["最大躯干偏转"] = max(c, key=lambda f: abs(f["angles"]["torso_lean"]))
+        candidates["max_torso_deviation"] = max(c, key=lambda f: abs(f["angles"]["torso_lean"]))
 
     c = [f for f in frames if "left_elbow" in f["angles"] and "right_elbow" in f["angles"]]
     if c:
-        candidates["最不对称"] = max(
+        candidates["most_asymmetric"] = max(
             c,
             key=lambda f: abs(f["angles"]["left_elbow"] - f["angles"]["right_elbow"]),
         )
 
-    candidates["数据最完整"] = max(frames, key=lambda f: len(f["angles"]))
+    candidates["most_complete_data"] = max(frames, key=lambda f: len(f["angles"]))
 
     seen: dict[int, dict] = {}
     for label, fr in candidates.items():
@@ -205,14 +207,14 @@ def _select_keyframes(frames: list) -> list:
 
 def _compute_proxies(angle_series: dict, angular_velocity: dict, stats: dict) -> dict:
     """
-    预计算六维参考分（0-100），为 LLM 评分提供客观锚点。
+    Pre-compute six-dimension reference scores (0-100) to provide objective anchors for LLM scoring.
 
-    手臂爆发力  = 右肘在最优区间(90-150°)占比 × 峰值角速度归一化均值
-    步法灵活度  = 最深膝关节弯曲程度（角度越小越好）
-    躯干稳定性  = 躯干倾斜标准差的倒数映射
-    击球精准度  = 右肘在击球区间(100-160°)帧占比
-    动作一致性  = 所有角度标准差均值的倒数映射
-    身体协调性  = 左右对应关节角速度的对称比
+    arm_power       = fraction of right-elbow frames in optimal range (90-150°) × normalized peak angular velocity
+    footwork        = deepest knee-bend depth (lower angle = better)
+    core_stability  = inverse mapping of torso-lean standard deviation
+    strike_precision= fraction of right-elbow frames in strike range (100-160°)
+    consistency     = inverse mapping of mean standard deviation across all angles
+    coordination    = symmetry ratio of left/right joint angular velocities
     """
     def in_range_ratio(key, lo, hi) -> Optional[float]:
         vals = angle_series.get(key, [])
@@ -225,38 +227,38 @@ def _compute_proxies(angle_series: dict, angular_velocity: dict, stats: dict) ->
             return None
         return round(max(0.0, 100.0 - (std / max_std) * 100.0), 1)
 
-    # 手臂爆发力
+    # Arm power
     elbow_range = in_range_ratio("right_elbow", 90, 150)
     peak_vel = angular_velocity.get("right_elbow", {}).get("max")
     arm_power = None
     if elbow_range is not None:
         if peak_vel is not None:
-            vel_score = min(100.0, round(peak_vel / 3.0, 1))  # 300°/s → 满分
+            vel_score = min(100.0, round(peak_vel / 3.0, 1))  # 300°/s → full score
             arm_power = round((elbow_range + vel_score) / 2.0, 1)
         else:
             arm_power = elbow_range
 
-    # 步法灵活度：最深膝弯 90° → 100分，170° → 0分
+    # Footwork: deepest knee bend — 90° → 100 points, 170° → 0 points
     knee_vals = angle_series.get("right_knee", []) + angle_series.get("left_knee", [])
     footwork = None
     if knee_vals:
         min_knee = min(knee_vals)
         footwork = round(max(0.0, min(100.0, (170.0 - min_knee) / 80.0 * 100.0)), 1)
 
-    # 躯干稳定性：标准差 0→100，20°以上→0
+    # Core stability: std dev 0 → 100, ≥ 20° → 0
     torso_s = stats.get("torso_lean")
     core_stability = std_to_score(torso_s["std"] if torso_s else None, max_std=20.0)
 
-    # 击球精准度
+    # Strike precision
     strike_precision = in_range_ratio("right_elbow", 100, 160)
 
-    # 动作一致性：各角度 std 均值 0→100，25°以上→0
+    # Consistency: mean std dev across all angles 0 → 100, ≥ 25° → 0
     all_stds = [s["std"] for s in stats.values() if s and s.get("std") is not None]
     consistency = std_to_score(
         statistics.mean(all_stds) if all_stds else None, max_std=25.0
     )
 
-    # 身体协调性：左右关节角速度均值的对称比
+    # Coordination: symmetry ratio of mean angular velocities for left/right joints
     coord_scores = []
     for lk, rk in [("left_elbow", "right_elbow"), ("left_knee", "right_knee")]:
         l_mean = angular_velocity.get(lk, {}).get("mean")
@@ -283,26 +285,26 @@ def process_video(
     progress_callback: Optional[Callable[[int, str], None]] = None,
 ) -> dict:
     """
-    对视频按 sample_interval 帧间隔采样：
-      1. 用 model.track() 追踪所有人，按 person_id 分别收集帧数据
-      2. 选出现帧数最多（同帧数取边界框最大）的人作为主分析目标
-      3. 基于主目标数据聚合角度统计、角速度、关键帧、代理指标
+    Sample the video at every sample_interval frames:
+      1. Track all persons with model.track(), collecting frame data per person_id
+      2. Select the person with the most tracked frames (ties broken by largest bounding box) as the primary subject
+      3. Aggregate angle statistics, angular velocity, keyframes, and proxy metrics from the primary subject
 
     Returns:
-        结构化统计字典，供 llm_analyzer 格式化成 Prompt
+        Structured statistics dict for llm_analyzer to format into a prompt
     """
     path = Path(video_path)
     if not path.exists():
-        raise FileNotFoundError(f"视频文件不存在: {video_path}")
+        raise FileNotFoundError(f"Video file not found: {video_path}")
 
     def report(pct, msg):
         if progress_callback:
             progress_callback(pct, msg)
 
-    report(2, "加载姿态识别模型...")
+    report(2, "Loading pose estimation model...")
     model = _get_model(model_name)
 
-    # 重置追踪器，避免上一个视频的 ID 状态污染
+    # Reset tracker to avoid ID state contamination from the previous video
     try:
         if hasattr(model, "predictor") and model.predictor is not None:
             model.predictor.trackers = None
@@ -311,18 +313,18 @@ def process_video(
 
     cap = cv2.VideoCapture(str(path))
     if not cap.isOpened():
-        raise ValueError(f"无法打开视频: {video_path}")
+        raise ValueError(f"Cannot open video: {video_path}")
 
     fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
     total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     duration = total_frames / fps
 
-    report(5, f"视频信息：共 {total_frames} 帧，时长 {duration:.1f}s，FPS {fps:.1f}")
+    report(5, f"Video info: {total_frames} frames, duration {duration:.1f}s, FPS {fps:.1f}")
 
     # person_id → [{frame_id, timestamp, angles, conf_avg, bbox_area}]
     person_frames: dict[int, list] = {}
     person_counts: list[int] = []
-    _synthetic_counter = 0  # 追踪 ID 缺失时的回退计数器
+    _synthetic_counter = 0  # Fallback counter when tracking ID is unavailable
 
     frame_idx = 0
     sampled = 0
@@ -333,7 +335,7 @@ def process_video(
             break
 
         if frame_idx % sample_interval == 0:
-            # 优先使用追踪模式；失败时降级为普通检测
+            # Prefer tracking mode; fall back to plain detection on failure
             try:
                 results = model.track(frame, persist=True, conf=0.25, verbose=False)
             except Exception:
@@ -361,7 +363,7 @@ def process_video(
                     if not ang:
                         continue
 
-                    # 获取追踪 ID，无 ID 时分配合成 ID（无法跨帧追踪，但不影响聚合）
+                    # Get tracking ID; assign a synthetic ID when unavailable (cannot track across frames, but aggregation is unaffected)
                     if has_ids:
                         person_id = int(result.boxes.id[i].item())
                     else:
@@ -390,12 +392,12 @@ def process_video(
 
             if total_frames > 0:
                 pct = 5 + int((frame_idx / total_frames) * 60)
-                report(pct, f"提取骨骼数据（已追踪 {len(person_frames)} 人）... {frame_idx}/{total_frames} 帧")
+                report(pct, f"Extracting skeleton data (tracked {len(person_frames)} persons)... {frame_idx}/{total_frames} frames")
 
         frame_idx += 1
 
     cap.release()
-    report(67, "聚合角度统计数据...")
+    report(67, "Aggregating angle statistics...")
 
     if not person_frames:
         return {
@@ -407,7 +409,7 @@ def process_video(
             "symmetry_score": 50.0, "keyframes": [], "proxies": {},
         }
 
-    # 主目标选择：出现帧数最多；帧数相同时取边界框均值最大的人
+    # Primary subject selection: most tracked frames; ties broken by largest mean bounding box
     main_id = max(
         person_frames,
         key=lambda pid: (
@@ -416,9 +418,9 @@ def process_video(
         ),
     )
     main_frames = sorted(person_frames[main_id], key=lambda f: f["frame_id"])
-    report(68, f"主目标 ID={main_id}，共追踪到 {len(main_frames)} 帧有效数据")
+    report(68, f"Primary subject ID={main_id}, tracked {len(main_frames)} valid frames")
 
-    # 从主目标构建角度序列
+    # Build angle series from the primary subject
     angle_series: dict[str, list] = {k: [] for k in ANGLE_KEYS}
     for fr in main_frames:
         for k, v in fr["angles"].items():
@@ -432,7 +434,7 @@ def process_video(
     proxies    = _compute_proxies(angle_series, ang_vel, stats)
     persons_avg = round(statistics.mean(person_counts), 1) if person_counts else 0.0
 
-    report(70, "骨骼数据提取完成，准备 AI 分析...")
+    report(70, "Skeleton data extraction complete, preparing for AI analysis...")
 
     return {
         "total_frames":        total_frames,

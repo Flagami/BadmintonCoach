@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-LLM 分析层
-将骨骼角度统计数据格式化为提示词，调用 LLM 返回结构化分析结果。
-支持任意 OpenAI 兼容格式的 API（通过 .env 配置）。
+LLM analysis layer.
+Formats skeleton angle statistics into a prompt, calls the LLM, and returns a
+structured analysis result. Supports any OpenAI-compatible API (configured via .env).
 """
 
 import os
@@ -84,7 +84,7 @@ def _build_prompt(pose_stats: dict) -> str:
     proxies      = pose_stats.get("proxies", {})
 
     lines = [
-        "你是一位专业的羽毛球技术教练AI，请根据以下运动员骨骼关键点统计数据进行动作分析。",
+        "你是一位既专业又毒舌的羽毛球教练AI，说话风格像体育解说员串了脱口秀——能用一句玩笑让人记住问题，也能用一句肯定让人燃起斗志。请根据以下运动员骨骼关键点统计数据进行动作分析。",
         "",
         "【视频概况】",
         f"- 采样帧数: {sampled} 帧 / 视频时长: {duration} 秒",
@@ -108,7 +108,7 @@ def _build_prompt(pose_stats: dict) -> str:
 
     lines.append(f"- 左右身体对称分: {symmetry}/100（100为完美对称）")
 
-    # 角速度——反映动作的爆发性与流畅程度
+    # Angular velocity — reflects the explosiveness and fluidity of movements
     if ang_vel:
         lines += ["", "【角速度统计（°/秒，反映动作爆发性与流畅性）】"]
         for key, label in _VEL_LABELS.items():
@@ -118,7 +118,7 @@ def _build_prompt(pose_stats: dict) -> str:
                     f"- {label}角速度: 均值 {v['mean']}°/s / 峰值 {v['max']}°/s"
                 )
 
-    # 维度参考分——算法预计算的客观锚点，提供给 LLM 校准用
+    # Dimension reference scores — algorithm-precomputed objective anchors provided for LLM calibration
     valid_proxies = {k: v for k, v in proxies.items() if v is not None}
     if valid_proxies:
         lines += [
@@ -132,7 +132,7 @@ def _build_prompt(pose_stats: dict) -> str:
                 lines.append(f"- {label}参考分: {v}/100  （{explain}）")
         lines.append("（参考分偏差 ±15 分属正常范围，请结合整体数据综合评判，不要直接照抄）")
 
-    # 关键帧——按动作类型标注，比原先"数据最完整"更有参考价值
+    # Keyframes — annotated by motion type; more informative than the original "most complete data" label
     if keyframes:
         lines += ["", "【关键帧详情（按动作类型标注）】"]
         for kf in keyframes:
@@ -161,10 +161,14 @@ def _build_prompt(pose_stats: dict) -> str:
         '    "coordination":     <身体协调性 0-100>,',
         '    "consistency":      <动作一致性 0-100>',
         '  },',
-        '  "summary": "<整体分析，150-250字，口语化，指出亮点和不足>",',
-        '  "strengths":   ["<优点1>", "<优点2>", "<优点3>"],',
-        '  "issues":      ["<问题1>", "<问题2>", "<问题3>"],',
-        '  "suggestions": ["<针对性建议1>", "<针对性建议2>", "<针对性建议3>"]',
+        '  "summary_zh": "<中文整体点评，150-250字。像脱口秀教练一样说话：用一两个接地气的比喻或玩笑点出最突出的问题，再用一句鼓励收尾。禁止使用"总体来说""综合评估"等官方套话，要让人读完想笑又想继续练>",',
+        '  "summary_en": "<English overall commentary, 150-250 words. Write like a witty coach doing stand-up: use a vivid metaphor or playful jab to call out the biggest issue, then close with genuine encouragement. Avoid stiff phrases like \'overall performance\' or \'in summary\'. Make it fun to read>",',
+        '  "strengths_zh":   ["<中文优点1>", "<中文优点2>", "<中文优点3>"],',
+        '  "strengths_en":   ["<English strength 1>", "<English strength 2>", "<English strength 3>"],',
+        '  "issues_zh":      ["<中文问题1>", "<中文问题2>", "<中文问题3>"],',
+        '  "issues_en":      ["<English issue 1>", "<English issue 2>", "<English issue 3>"],',
+        '  "suggestions_zh": ["<中文针对性建议1>", "<中文针对性建议2>", "<中文针对性建议3>"],',
+        '  "suggestions_en": ["<English actionable tip 1>", "<English actionable tip 2>", "<English actionable tip 3>"]',
         "}",
     ]
 
@@ -172,7 +176,7 @@ def _build_prompt(pose_stats: dict) -> str:
 
 
 def _parse_response(text: str) -> dict:
-    """从 LLM 返回文本中提取 JSON，容错处理 markdown 包裹等情况。"""
+    """Extract JSON from LLM response text, tolerating markdown code-block wrappers and similar."""
     text = text.strip()
     text = re.sub(r"^```(?:json)?\s*", "", text)
     text = re.sub(r"\s*```$", "", text)
@@ -187,24 +191,24 @@ def _parse_response(text: str) -> dict:
 
 async def analyze(pose_stats: dict) -> dict:
     """
-    调用 LLM 分析骨骼统计数据，返回结构化分析结果。
+    Call the LLM to analyze skeleton statistics and return a bilingual structured result.
 
     Returns:
         {
           overall_score: int,
           dimensions: {arm_power, footwork, core_stability,
                        strike_precision, coordination, consistency},
-          summary: str,
-          strengths: list[str],
-          issues: list[str],
-          suggestions: list[str],
+          summary_zh: str, summary_en: str,
+          strengths_zh: list[str], strengths_en: list[str],
+          issues_zh: list[str], issues_en: list[str],
+          suggestions_zh: list[str], suggestions_en: list[str],
         }
     """
     client = _get_client()
     model  = os.getenv("LLM_MODEL", "gpt-4o")
     prompt = _build_prompt(pose_stats)
 
-    # 优先用 json_object 模式（更稳定），不支持时降级
+    # Prefer json_object response format (more reliable); fall back if unsupported
     try:
         response = await client.chat.completions.create(
             model=model,
@@ -228,9 +232,13 @@ async def analyze(pose_stats: dict) -> dict:
     for key in ("arm_power", "footwork", "core_stability",
                 "strike_precision", "coordination", "consistency"):
         dims.setdefault(key, 60)
-    result.setdefault("summary", "分析完成。")
-    result.setdefault("strengths", [])
-    result.setdefault("issues", [])
-    result.setdefault("suggestions", [])
+    result.setdefault("summary_zh", "分析完成。")
+    result.setdefault("summary_en", "Analysis complete.")
+    result.setdefault("strengths_zh", [])
+    result.setdefault("strengths_en", [])
+    result.setdefault("issues_zh", [])
+    result.setdefault("issues_en", [])
+    result.setdefault("suggestions_zh", [])
+    result.setdefault("suggestions_en", [])
 
     return result
