@@ -1,0 +1,190 @@
+.page {
+  min-height: 100vh;
+  background: #0f172a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40rpx 32rpx 80rpx;
+  gap: 32rpx;
+}
+
+/* ── Hero ── */
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14rpx;
+  padding-top: 40rpx;
+}
+
+.logo-wrap {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 24rpx;
+  background: linear-gradient(135deg, #6366f1, #f59e0b);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 52rpx;
+  margin-bottom: 8rpx;
+}
+
+.hero-title {
+  font-size: 48rpx;
+  font-weight: 900;
+  color: #e2e8f0;
+}
+
+.gradient-text {
+  background: linear-gradient(120deg, #818cf8, #f59e0b);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero-sub {
+  font-size: 22rpx;
+  color: #94a3b8;
+  text-align: center;
+  line-height: 1.6;
+}
+
+/* ── Upload card ── */
+.upload-card {
+  width: 100%;
+  background: #1e293b;
+  border: 1rpx solid #334155;
+  border-radius: 28rpx;
+  padding: 48rpx 32rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24rpx;
+}
+
+.drop-icon { font-size: 80rpx; }
+
+.drop-hint {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #e2e8f0;
+  text-align: center;
+}
+
+.drop-sub {
+  font-size: 22rpx;
+  color: #94a3b8;
+  text-align: center;
+}
+
+/* ── File info ── */
+.file-info {
+  width: 100%;
+  background: #273549;
+  border: 1rpx solid #334155;
+  border-radius: 14rpx;
+  padding: 18rpx 24rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6rpx;
+}
+
+.file-name {
+  font-size: 24rpx;
+  color: #818cf8;
+  font-weight: 600;
+}
+
+.file-size {
+  font-size: 20rpx;
+  color: #94a3b8;
+}
+
+/* ── Buttons ── */
+.btn {
+  width: 100%;
+  border-radius: 14rpx;
+  font-size: 28rpx;
+  font-weight: 700;
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+}
+
+.btn-pick {
+  background: #273549;
+  color: #818cf8;
+  border: 1rpx solid #6366f1;
+}
+
+.btn-analyze {
+  background: linear-gradient(135deg, #6366f1, #818cf8);
+  color: #fff;
+}
+
+.btn-disabled { opacity: 0.38; }
+
+/* ── Progress card ── */
+.progress-card {
+  width: 100%;
+  background: #1e293b;
+  border: 1rpx solid #334155;
+  border-radius: 28rpx;
+  padding: 48rpx 32rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24rpx;
+}
+
+.progress-icon { font-size: 80rpx; }
+
+.progress-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #e2e8f0;
+}
+
+.progress-bar { width: 100%; border-radius: 8rpx; }
+
+.progress-msg {
+  font-size: 22rpx;
+  color: #94a3b8;
+  text-align: center;
+}
+
+.progress-pct {
+  font-size: 28rpx;
+  color: #818cf8;
+  font-weight: 700;
+}
+
+/* ── Error card ── */
+.error-card {
+  width: 100%;
+  background: rgba(244, 63, 94, 0.08);
+  border: 1rpx solid #f43f5e;
+  border-radius: 28rpx;
+  padding: 48rpx 32rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24rpx;
+}
+
+.error-icon { font-size: 80rpx; }
+
+.error-msg {
+  font-size: 26rpx;
+  color: #f43f5e;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.btn-retry {
+  background: #f43f5e;
+  color: #fff;
+}

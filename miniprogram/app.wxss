@@ -1,0 +1,10 @@
+page {
+  background-color: #0f172a;
+  color: #e2e8f0;
+  font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  box-sizing: border-box;
+}
+
+view, text, image, button {
+  box-sizing: border-box;
+}

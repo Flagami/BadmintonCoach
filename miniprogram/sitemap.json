@@ -1,0 +1,4 @@
+{
+  "desc": "Index all pages by default",
+  "rules": [{ "action": "allow", "page": "*" }]
+}

@@ -1,0 +1,88 @@
+<view class="page">
+
+  <!-- ── Header with lang toggle ── -->
+  <view class="header">
+    <text class="brand">🏸 BadmintonCoach</text>
+    <view class="lang-toggle">
+      <text class="lang-btn {{lang === 'en' ? 'active' : ''}}" bindtap="setLang" data-lang="en">EN</text>
+      <text class="lang-btn {{lang === 'zh' ? 'active' : ''}}" bindtap="setLang" data-lang="zh">中</text>
+    </view>
+  </view>
+
+  <!-- ── Radar card ── -->
+  <view class="radar-card">
+
+    <!-- Hero: avatar + score + identity -->
+    <view class="card-hero">
+      <image wx:if="{{avatarImage}}" class="hero-avatar" src="{{avatarImage}}" mode="aspectFill" />
+      <view class="hero-score-wrap">
+        <text class="hero-score">{{overallScore}}</text>
+        <text class="hero-score-label">{{ui.scoreLabel}}</text>
+      </view>
+      <view class="hero-divider"></view>
+      <view class="hero-identity">
+        <text class="hero-card-title">{{ui.cardTitle}}</text>
+        <text class="hero-player-title">{{playerTitle}}</text>
+      </view>
+    </view>
+
+    <!-- Radar canvas -->
+    <view class="chart-wrap">
+      <canvas type="2d" id="radarCanvas" class="radar-canvas" />
+    </view>
+
+    <!-- Dimension bars -->
+    <view class="dim-grid">
+      <view class="dim-row" wx:for="{{dims}}" wx:key="key">
+        <text class="dim-label">{{item.label}}</text>
+        <view class="dim-track">
+          <view class="dim-fill" style="width:{{item.score}}%;background:{{item.color}};" />
+        </view>
+        <text class="dim-score" style="color:{{item.color}}">{{item.score}}</text>
+      </view>
+    </view>
+
+    <!-- Actions -->
+    <view class="card-actions">
+      <button class="btn btn-save" bindtap="saveCard">{{ui.btnSave}}</button>
+      <button class="btn btn-reset" bindtap="reanalyze">{{ui.btnReset}}</button>
+    </view>
+
+  </view>
+
+  <!-- ── Coach review card ── -->
+  <view class="analysis-card">
+    <text class="section-title">{{ui.coachTitle}}</text>
+    <text class="summary-text">{{summary}}</text>
+
+    <view class="tag-section" wx:if="{{strengths.length}}">
+      <text class="tag-hdr">{{ui.strengthsHdr}}</text>
+      <view class="tag-list">
+        <text class="tag tag-green" wx:for="{{strengths}}" wx:key="index">{{item}}</text>
+      </view>
+    </view>
+
+    <view class="tag-section" wx:if="{{issues.length}}">
+      <text class="tag-hdr">{{ui.issuesHdr}}</text>
+      <view class="tag-list">
+        <text class="tag tag-red" wx:for="{{issues}}" wx:key="index">{{item}}</text>
+      </view>
+    </view>
+
+    <view class="tag-section" wx:if="{{suggestions.length}}">
+      <text class="tag-hdr">{{ui.suggestionsHdr}}</text>
+      <view class="suggestion-list">
+        <view class="suggestion-item" wx:for="{{suggestions}}" wx:key="index">
+          <view class="suggestion-num-wrap">
+            <text class="suggestion-num">{{index + 1}}</text>
+          </view>
+          <text class="suggestion-text">{{item}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- Hidden export canvas (off-screen, used only for PNG generation) -->
+  <canvas type="2d" id="exportCanvas" class="export-canvas" />
+
+</view>

@@ -1,0 +1,52 @@
+<view class="page">
+
+  <!-- Hero -->
+  <view class="hero">
+    <view class="logo-wrap">🏸</view>
+    <text class="hero-title"><text class="gradient-text">Badminton</text> AI</text>
+    <text class="hero-sub">YOLOv8 骨骼提取 · LLM 六维评分 · 一键分享战绩</text>
+  </view>
+
+  <!-- Upload section -->
+  <view class="upload-card" wx:if="{{phase === 'idle'}}">
+    <text class="drop-icon">🎬</text>
+    <text class="drop-hint">选择羽毛球视频进行分析</text>
+    <text class="drop-sub">支持 MP4 · MOV · AVI，最大 500 MB</text>
+
+    <button class="btn btn-pick" bindtap="pickVideo">📂 选择视频</button>
+
+    <view class="file-info" wx:if="{{selectedFile}}">
+      <text class="file-name">📹 {{selectedFile.name}}</text>
+      <text class="file-size">{{selectedFile.sizeStr}}</text>
+    </view>
+
+    <button
+      class="btn btn-analyze {{!selectedFile ? 'btn-disabled' : ''}}"
+      bindtap="startAnalysis"
+      disabled="{{!selectedFile}}"
+    >▶ 开始分析</button>
+  </view>
+
+  <!-- Progress section -->
+  <view class="progress-card" wx:if="{{phase === 'processing'}}">
+    <text class="progress-icon">⚙️</text>
+    <text class="progress-title">分析中...</text>
+    <progress
+      class="progress-bar"
+      percent="{{progress}}"
+      stroke-width="6"
+      color="#6366f1"
+      backgroundColor="#273549"
+    />
+    <text class="progress-msg">{{progressMsg}}</text>
+    <text class="progress-pct">{{progress}}%</text>
+  </view>
+
+  <!-- Error section -->
+  <view class="error-card" wx:if="{{phase === 'error'}}">
+    <text class="error-icon">⚠️</text>
+    <text class="error-msg">{{errorMsg}}</text>
+    <button class="btn btn-retry" bindtap="resetPage">重新上传</button>
+  </view>
+
+</view>

@@ -1,0 +1,294 @@
+.page {
+  min-height: 100vh;
+  background: #0f172a;
+  padding: 0 0 60rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+
+/* ── Header ── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 32rpx;
+  background: rgba(15, 23, 42, 0.92);
+  border-bottom: 1rpx solid #334155;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.brand { font-size: 30rpx; font-weight: 800; color: #e2e8f0; }
+
+.lang-toggle { display: flex; gap: 8rpx; }
+
+.lang-btn {
+  padding: 6rpx 22rpx;
+  border-radius: 8rpx;
+  border: 1rpx solid #334155;
+  color: #94a3b8;
+  font-size: 20rpx;
+  font-weight: 700;
+}
+
+.lang-btn.active {
+  background: #6366f1;
+  border-color: #6366f1;
+  color: #fff;
+}
+
+/* ── Radar card ── */
+.radar-card {
+  margin: 0 24rpx;
+  background: #1e293b;
+  border: 1rpx solid #334155;
+  border-radius: 28rpx;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Card hero */
+.card-hero {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  padding: 28rpx 28rpx;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.25) 0%, rgba(245, 158, 11, 0.08) 100%);
+  border-bottom: 1rpx solid #334155;
+}
+
+.hero-avatar {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
+  border: 3rpx solid #6366f1;
+  flex-shrink: 0;
+  object-fit: cover;
+}
+
+.hero-score-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.hero-score {
+  font-size: 68rpx;
+  font-weight: 900;
+  color: #f59e0b;
+  line-height: 1;
+}
+
+.hero-score-label {
+  font-size: 18rpx;
+  color: #94a3b8;
+  margin-top: 4rpx;
+}
+
+.hero-divider {
+  width: 1rpx;
+  height: 64rpx;
+  background: #334155;
+  flex-shrink: 0;
+}
+
+.hero-identity {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.hero-card-title {
+  font-size: 26rpx;
+  font-weight: 800;
+  color: #e2e8f0;
+}
+
+.hero-player-title {
+  font-size: 22rpx;
+  color: #818cf8;
+  font-weight: 600;
+}
+
+/* Chart wrap */
+.chart-wrap {
+  padding: 16rpx 16rpx 4rpx;
+  display: flex;
+  justify-content: center;
+}
+
+.radar-canvas {
+  width: 660rpx;
+  height: 660rpx;
+}
+
+/* Dimension bars */
+.dim-grid {
+  padding: 8rpx 28rpx 20rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 18rpx;
+}
+
+.dim-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.dim-label {
+  width: 120rpx;
+  font-size: 20rpx;
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.dim-track {
+  flex: 1;
+  height: 12rpx;
+  background: #273549;
+  border-radius: 6rpx;
+  overflow: hidden;
+}
+
+.dim-fill {
+  height: 100%;
+  border-radius: 6rpx;
+}
+
+.dim-score {
+  width: 60rpx;
+  text-align: right;
+  font-size: 22rpx;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* Actions */
+.card-actions {
+  display: flex;
+  gap: 16rpx;
+  padding: 12rpx 24rpx 24rpx;
+}
+
+.btn {
+  flex: 1;
+  border-radius: 14rpx;
+  font-size: 24rpx;
+  font-weight: 700;
+  height: 84rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+}
+
+.btn-save {
+  background: linear-gradient(135deg, #6366f1, #818cf8);
+  color: #fff;
+}
+
+.btn-reset {
+  background: #273549;
+  color: #94a3b8;
+  border: 1rpx solid #334155;
+}
+
+/* ── Coach review card ── */
+.analysis-card {
+  margin: 0 24rpx;
+  background: #1e293b;
+  border: 1rpx solid #334155;
+  border-radius: 28rpx;
+  padding: 32rpx 28rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 28rpx;
+}
+
+.section-title {
+  font-size: 30rpx;
+  font-weight: 800;
+  color: #e2e8f0;
+}
+
+.summary-text {
+  font-size: 26rpx;
+  color: #cbd5e1;
+  line-height: 1.75;
+}
+
+/* Tags */
+.tag-section { display: flex; flex-direction: column; gap: 14rpx; }
+
+.tag-hdr {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.tag-list { display: flex; flex-wrap: wrap; gap: 12rpx; }
+
+.tag {
+  padding: 8rpx 20rpx;
+  border-radius: 100rpx;
+  font-size: 22rpx;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.tag-green {
+  background: rgba(16, 185, 129, 0.12);
+  color: #10b981;
+  border: 1rpx solid rgba(16, 185, 129, 0.3);
+}
+
+.tag-red {
+  background: rgba(244, 63, 94, 0.12);
+  color: #f43f5e;
+  border: 1rpx solid rgba(244, 63, 94, 0.3);
+}
+
+/* Suggestions */
+.suggestion-list { display: flex; flex-direction: column; gap: 16rpx; }
+
+.suggestion-item { display: flex; align-items: flex-start; gap: 16rpx; }
+
+.suggestion-num-wrap {
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  background: rgba(99, 102, 241, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2rpx;
+}
+
+.suggestion-num {
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #6366f1;
+}
+
+.suggestion-text {
+  font-size: 24rpx;
+  color: #cbd5e1;
+  line-height: 1.65;
+}
+
+/* ── Export canvas (off-screen, never rendered visually) ── */
+.export-canvas {
+  position: fixed;
+  left: -2000px;
+  top: 0;
+  width: 600px;
+  height: 820px;
+  pointer-events: none;
+}
